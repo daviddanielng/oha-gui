@@ -2,15 +2,23 @@ use axum::{
     Json, Router,
     http::{
         HeaderMap, StatusCode,
-        header::{CONTENT_TYPE, HOST},
+        header::{CONTENT_TYPE, HOST, ORIGIN},
     },
     response::{Html, IntoResponse},
     routing::{get, post},
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{sync::Arc, time::Duration};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 use tokio::{process::Command, sync::Semaphore};
+
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 const ADDR: &str = "127.0.0.1:56603";
 
@@ -19,6 +27,8 @@ struct Run {
     url: String,
     method: String,
     headers: String,
+    #[serde(default)]
+    cookies: String,
     body: String,
     requests: u32,
     concurrency: u32,
@@ -31,6 +41,16 @@ fn local(h: &HeaderMap) -> bool {
         h.get(HOST).and_then(|v| v.to_str().ok()),
         Some("localhost:56603" | "127.0.0.1:56603")
     )
+}
+
+fn same_origin_local(h: &HeaderMap) -> bool {
+    let Some(host) = h.get(HOST).and_then(|value| value.to_str().ok()) else {
+        return false;
+    };
+    let Some(origin) = h.get(ORIGIN).and_then(|value| value.to_str().ok()) else {
+        return false;
+    };
+    local(h) && (origin == format!("http://{host}"))
 }
 
 async fn index(h: HeaderMap) -> impl IntoResponse {
@@ -58,6 +78,176 @@ async fn health(h: HeaderMap) -> impl IntoResponse {
     (StatusCode::OK, "oha-gui").into_response()
 }
 
+async fn install_desktop(h: HeaderMap) -> impl IntoResponse {
+    if !same_origin_local(&h) {
+        return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+    }
+    match tokio::task::spawn_blocking(install_desktop_files).await {
+        Ok(Ok(message)) => (StatusCode::OK, message).into_response(),
+        Ok(Err(message)) => (StatusCode::INTERNAL_SERVER_ERROR, message).into_response(),
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Could not install the desktop launcher: {error}"),
+        )
+            .into_response(),
+    }
+}
+
+fn install_desktop_files() -> Result<String, String> {
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err("Adding Oha GUI to the desktop is supported on Linux only.".into())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        install_desktop_linux()
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn install_desktop_linux() -> Result<String, String> {
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or_else(|| "The HOME directory is not available.".to_string())?;
+    let data_home = env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home.join(".local/share"));
+    let app_home = data_home.join("oha-gui");
+    let applications_dir = data_home.join("applications");
+    fs::create_dir_all(&app_home)
+        .map_err(|error| format!("Could not create {}: {error}", app_home.display()))?;
+    fs::create_dir_all(&applications_dir)
+        .map_err(|error| format!("Could not create {}: {error}", applications_dir.display()))?;
+
+    let executable = env::current_exe()
+        .map_err(|error| format!("Could not locate the running Oha GUI executable: {error}"))?;
+    let installed_executable = app_home.join("oha-gui");
+    let already_installed =
+        executable.canonicalize().ok() == installed_executable.canonicalize().ok();
+    if !already_installed {
+        let temporary_executable = app_home.join(format!(".oha-gui-{}.tmp", std::process::id()));
+        fs::copy(&executable, &temporary_executable).map_err(|error| {
+            format!(
+                "Could not copy Oha GUI into {}: {error}",
+                app_home.display()
+            )
+        })?;
+        set_mode(&temporary_executable, 0o755)?;
+        fs::rename(&temporary_executable, &installed_executable).map_err(|error| {
+            format!(
+                "Could not replace {}: {error}",
+                installed_executable.display()
+            )
+        })?;
+    }
+
+    let launcher = app_home.join("launch-desktop.sh");
+    fs::write(&launcher, include_str!("../launch-desktop.sh"))
+        .map_err(|error| format!("Could not write {}: {error}", launcher.display()))?;
+    set_mode(&launcher, 0o755)?;
+    let icon = app_home.join("oha-icon.svg");
+    fs::write(&icon, include_str!("assets/oha-icon.svg"))
+        .map_err(|error| format!("Could not write {}: {error}", icon.display()))?;
+
+    let application_entry = applications_dir.join("oha-gui.desktop");
+    let entry = format!(
+        "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=Oha GUI\n\
+         Comment=Run HTTP load tests with oha\n\
+         Exec=\"/bin/bash\" {}\n\
+         TryExec={}\n\
+         Icon={}\n\
+         Terminal=false\n\
+         Categories=Development;Network;\n\
+         StartupNotify=true\n",
+        desktop_exec_arg(&launcher),
+        desktop_exec_arg(&installed_executable),
+        icon.display()
+    );
+    fs::write(&application_entry, entry)
+        .map_err(|error| format!("Could not write {}: {error}", application_entry.display()))?;
+    set_mode(&application_entry, 0o755)?;
+
+    let desktop_dir = desktop_directory(&home);
+    fs::create_dir_all(&desktop_dir)
+        .map_err(|error| format!("Could not create {}: {error}", desktop_dir.display()))?;
+    let desktop_entry = desktop_dir.join("Oha GUI.desktop");
+    fs::copy(&application_entry, &desktop_entry)
+        .map_err(|error| format!("Could not write {}: {error}", desktop_entry.display()))?;
+    set_mode(&desktop_entry, 0o755)?;
+
+    let _ = std::process::Command::new("update-desktop-database")
+        .arg(&applications_dir)
+        .status();
+    Ok(format!(
+        "Oha GUI was added to the applications menu and {}.",
+        desktop_dir.display()
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn desktop_directory(home: &Path) -> PathBuf {
+    std::process::Command::new("xdg-user-dir")
+        .arg("DESKTOP")
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| {
+            let path = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+            path.is_absolute().then_some(path)
+        })
+        .unwrap_or_else(|| home.join("Desktop"))
+}
+
+#[cfg(target_os = "linux")]
+fn desktop_exec_arg(path: &Path) -> String {
+    let value = path.to_string_lossy();
+    let escaped = value
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('`', "\\`")
+        .replace('$', "\\$");
+    format!("\"{escaped}\"")
+}
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
+    let mut permissions = fs::metadata(path)
+        .map_err(|error| format!("Could not read permissions for {}: {error}", path.display()))?
+        .permissions();
+    permissions.set_mode(mode);
+    fs::set_permissions(path, permissions)
+        .map_err(|error| format!("Could not set permissions for {}: {error}", path.display()))
+}
+
+#[cfg(not(unix))]
+fn set_mode(_path: &Path, _mode: u32) -> Result<(), String> {
+    Ok(())
+}
+
+fn cookie_value(cookies: &str) -> Result<Option<String>, String> {
+    let pairs: Vec<_> = cookies
+        .lines()
+        .map(str::trim)
+        .filter(|cookie| !cookie.is_empty())
+        .collect();
+    if pairs.iter().any(|cookie| {
+        let Some((name, _)) = cookie.split_once('=') else {
+            return true;
+        };
+        cookie.chars().any(char::is_control)
+            || name.is_empty()
+            || name
+                .bytes()
+                .any(|byte| !byte.is_ascii_alphanumeric() && !b"!#$%&'*+-.^_`|~".contains(&byte))
+    }) {
+        return Err("Cookies must be valid name=value pairs, one per line.".into());
+    }
+    Ok((!pairs.is_empty()).then(|| pairs.join("; ")))
+}
+
 async fn oha(r: Run) -> Result<Value, String> {
     if !(r.url.starts_with("http://") || r.url.starts_with("https://")) {
         return Err("URL must start with http:// or https://".into());
@@ -68,8 +258,25 @@ async fn oha(r: Run) -> Result<Value, String> {
         .args(["-c", &r.concurrency.clamp(1, 100).to_string()])
         .args(["-q", &r.rate.clamp(1, 500).to_string()])
         .args(["-m", &r.method]);
+    let mut cookie_values = Vec::new();
     for line in r.headers.lines().filter(|l| !l.trim().is_empty()) {
-        cmd.args(["-H", line.trim()]);
+        let line = line.trim();
+        if let Some((name, value)) = line.split_once(':') {
+            if name.trim().eq_ignore_ascii_case("cookie") {
+                if !value.trim().is_empty() {
+                    cookie_values.push(value.trim().to_owned());
+                }
+                continue;
+            }
+        }
+        cmd.args(["-H", line]);
+    }
+    if let Some(value) = cookie_value(&r.cookies)? {
+        cookie_values.push(value);
+    }
+    if !cookie_values.is_empty() {
+        let header = format!("Cookie: {}", cookie_values.join("; "));
+        cmd.args(["-H", &header]);
     }
     if !r.body.is_empty() {
         cmd.args(["-d", &r.body]);
@@ -94,6 +301,7 @@ async fn main() -> std::io::Result<()> {
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
         .route("/healthz", get(health))
+        .route("/install-desktop", post(install_desktop))
         .route(
             "/run",
             post(move |h: HeaderMap, Json(r): Json<Run>| async move {
@@ -116,4 +324,50 @@ async fn main() -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(ADDR).await?;
     println!("Open http://{ADDR}");
     axum::serve(listener, app).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Run, cookie_value, same_origin_local};
+    use axum::http::{
+        HeaderMap, HeaderValue,
+        header::{HOST, ORIGIN},
+    };
+
+    #[test]
+    fn desktop_install_requires_a_same_origin_local_request() {
+        let mut headers = HeaderMap::new();
+        headers.insert(HOST, HeaderValue::from_static("127.0.0.1:56603"));
+        headers.insert(ORIGIN, HeaderValue::from_static("http://127.0.0.1:56603"));
+        assert!(same_origin_local(&headers));
+
+        headers.insert(ORIGIN, HeaderValue::from_static("http://example.test"));
+        assert!(!same_origin_local(&headers));
+        headers.remove(ORIGIN);
+        assert!(!same_origin_local(&headers));
+    }
+
+    #[test]
+    fn combines_cookie_pairs_into_a_header() {
+        assert_eq!(
+            cookie_value("session=abc\n theme=dark \n").unwrap(),
+            Some("session=abc; theme=dark".into())
+        );
+    }
+
+    #[test]
+    fn rejects_cookie_entries_without_a_name_and_value() {
+        assert!(cookie_value("session").is_err());
+        assert!(cookie_value("=value").is_err());
+        assert!(cookie_value("bad name=value").is_err());
+    }
+
+    #[test]
+    fn older_test_requests_default_to_no_cookies() {
+        let run: Run = serde_json::from_str(
+            r#"{"url":"https://example.test","method":"GET","headers":"","body":"","requests":1,"concurrency":1,"rate":1}"#,
+        )
+        .unwrap();
+        assert!(run.cookies.is_empty());
+    }
 }

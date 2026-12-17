@@ -7,31 +7,27 @@
     <style>
         :root {
             color-scheme: light;
-            --background: #f4f6ff;
-            --foreground: #1c2340;
-            --card: #ffffff;
-            --muted: #eef1ff;
-            --muted-foreground: #68708f;
-            --accent: #dce2ff;
-            --destructive: #bd365d;
-            --border: #dfe3f2;
-            --primary: #5b5bd6;
-            --primary-foreground: #ffffff;
-            --primary-soft: #e9eaff;
-            --primary-strong: #4444b3;
-            --teal-soft: #e0f7f4;
-            --teal-strong: #10766e;
-            --danger-soft: #fff0f2;
-            --danger-strong: #b4234a;
-            --chart-1: #665ce7;
-            --chart-2: #3e8fe0;
-            --chart-3: #24a99a;
-            --chart-4: #e5a13a;
-            --chart-5: #e4778d;
-            --glow-a: rgb(119 125 255 / 0.14);
-            --glow-b: rgb(67 194 176 / 0.12);
-            --shadow: 0 10px 30px rgb(48 58 112 / 0.07);
-            --radius: 0.625rem;
+            --background: #f4f1e8;
+            --foreground: #202638;
+            --card: #fffdf8;
+            --muted: #f5f0e6;
+            --muted-foreground: #716e67;
+            --destructive: #a63c34;
+            --border: #e5ddcf;
+            --primary: #f4713c;
+            --primary-foreground: #211a19;
+            --primary-soft: #fff0e7;
+            --primary-strong: #b84d27;
+            --teal-soft: #e3f2ed;
+            --teal-strong: #2d7166;
+            --danger-soft: #fae9e5;
+            --danger-strong: #a63c34;
+            --chart-1: #f4713c;
+            --chart-2: #e3a34b;
+            --chart-3: #3a8a82;
+            --chart-4: #4b7f9d;
+            --chart-5: #7b70a6;
+            --radius: 0.75rem;
             --font-sans:
                 "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif,
                 system-ui, sans-serif;
@@ -39,44 +35,37 @@
         @media (prefers-color-scheme: dark) {
             :root {
                 color-scheme: dark;
-                --background: #0c1222;
-                --foreground: #edf1ff;
-                --card: #141d33;
-                --muted: #1b2842;
-                --muted-foreground: #a4afcc;
-                --accent: #2a3a61;
-                --destructive: #ff8b9b;
-                --border: #293653;
-                --primary: #9293ff;
-                --primary-foreground: #171832;
-                --primary-soft: #242a50;
-                --primary-strong: #c1c2ff;
-                --teal-soft: #173a3d;
-                --teal-strong: #76ded0;
-                --danger-soft: #402535;
-                --danger-strong: #ffabb7;
-                --chart-1: #a09aff;
-                --chart-2: #69b4ff;
-                --chart-3: #60d3c4;
-                --chart-4: #f1bd68;
-                --chart-5: #ff9aab;
-                --glow-a: rgb(105 105 232 / 0.16);
-                --glow-b: rgb(45 166 157 / 0.1);
-                --shadow: 0 12px 34px rgb(0 0 0 / 0.22);
+                --background: #101522;
+                --foreground: #f4f1e8;
+                --card: #191f2e;
+                --muted: #222b3b;
+                --muted-foreground: #a9b0ba;
+                --destructive: #ff9b86;
+                --border: #303848;
+                --primary: #ff8956;
+                --primary-foreground: #251913;
+                --primary-soft: #3b2924;
+                --primary-strong: #ffb08e;
+                --teal-soft: #1e3534;
+                --teal-strong: #91d0bf;
+                --danger-soft: #422926;
+                --danger-strong: #ffad9d;
+                --chart-1: #ff8956;
+                --chart-2: #f0bf70;
+                --chart-3: #71b8a9;
+                --chart-4: #75a8bd;
+                --chart-5: #a69acb;
             }
         }
         * {
             box-sizing: border-box;
         }
         body {
-            max-width: 860px;
+            max-width: 1240px;
             margin: 0 auto;
-            padding: 32px 16px;
+            padding: 32px clamp(16px, 3vw, 40px);
             min-height: 100vh;
-            background:
-                radial-gradient(900px circle at 8% 0%, var(--glow-a), transparent 58%),
-                radial-gradient(760px circle at 92% 10%, var(--glow-b), transparent 55%),
-                var(--background);
+            background: var(--background);
             color: var(--foreground);
             font: 15px/1.5 var(--font-sans);
         }
@@ -84,13 +73,33 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 20px;
+            gap: 24px;
+            margin-bottom: 18px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
         }
-        .app-header h1 {
+        .brand {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand img {
+            width: 44px;
+            height: 44px;
             flex: 0 0 auto;
+            border-radius: 12px;
+        }
+        .brand h1 {
             margin: 0;
-            color: var(--primary-strong);
+            color: var(--foreground);
+            font-size: 1.5rem;
+            letter-spacing: -0.035em;
+        }
+        .brand p {
+            margin: 1px 0 0;
+            color: var(--muted-foreground);
+            font-size: 0.88rem;
         }
         .top-actions {
             display: flex;
@@ -100,23 +109,31 @@
         }
         .settings-summary {
             width: fit-content;
-            margin: -8px 0 20px;
-            padding: 7px 12px;
+            margin: 0 0 24px;
+            padding: 8px 13px;
             border: 1px solid var(--border);
-            border-radius: 999px;
+            border-left: 3px solid var(--primary);
+            border-radius: var(--radius);
             background: var(--card);
             color: var(--muted-foreground);
             font-size: 0.9rem;
             font-variant-numeric: tabular-nums;
-            box-shadow: var(--shadow);
         }
         @media (max-width: 640px) {
             .app-header {
                 align-items: flex-start;
                 flex-direction: column;
+                gap: 14px;
             }
             .top-actions {
                 justify-content: flex-start;
+                width: 100%;
+            }
+            .top-actions button {
+                flex: 1 1 auto;
+            }
+            .settings-summary {
+                width: 100%;
             }
         }
         section {
@@ -125,7 +142,6 @@
             border: 1px solid var(--border);
             border-radius: calc(var(--radius) * 2);
             background: var(--card);
-            box-shadow: var(--shadow);
         }
         h1 {
             margin: 0 0 20px;
@@ -147,7 +163,6 @@
             background: var(--card);
             color: var(--foreground);
             font: inherit;
-            box-shadow: 0 1px 2px rgb(30 41 80 / 0.04);
         }
         button {
             cursor: pointer;
@@ -155,23 +170,24 @@
                 background-color 140ms,
                 border-color 140ms,
                 color 140ms,
-                opacity 140ms,
-                transform 140ms,
-                box-shadow 140ms;
+                opacity 140ms;
         }
         button:not(.go):hover:not(:disabled) {
             background: var(--muted);
-            transform: translateY(-1px);
-            box-shadow: var(--shadow);
         }
         #openAddApi,
         #openSettings {
             border-color: var(--primary);
-            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            background: var(--primary);
             color: var(--primary-foreground);
         }
         #allHistory {
             border-color: transparent;
+            background: var(--teal-soft);
+            color: var(--teal-strong);
+        }
+        #addToDesktop {
+            border-color: var(--teal-strong);
             background: var(--teal-soft);
             color: var(--teal-strong);
         }
@@ -182,19 +198,91 @@
         }
         button.go {
             border-color: var(--primary);
-            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            background: var(--primary);
             color: var(--primary-foreground);
         }
         button.go:hover:not(:disabled) {
             opacity: 0.85;
         }
+        button.running {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+        }
+        button.queued {
+            border-color: transparent;
+            background: var(--teal-soft);
+            color: var(--teal-strong);
+        }
+        .run-progress {
+            position: relative;
+            display: block;
+            width: 42px;
+            height: 6px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: var(--border);
+        }
+        .run-progress-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 40%;
+            border-radius: inherit;
+            background: var(--primary);
+            animation: run-progress 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes run-progress {
+            from { transform: translateX(-10%); }
+            to { transform: translateX(160%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .run-progress-fill {
+                animation: none;
+                width: 100%;
+            }
+        }
         button:disabled {
             cursor: not-allowed;
             opacity: 0.5;
         }
+        :focus-visible {
+            outline: 3px solid var(--primary);
+            outline-offset: 2px;
+        }
         textarea {
             width: 100%;
             margin-top: 8px;
+        }
+        .api-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .api-field {
+            display: grid;
+            min-width: 0;
+            gap: 6px;
+            color: var(--muted-foreground);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .api-field input,
+        .api-field select,
+        .api-field textarea {
+            width: 100%;
+            min-width: 0;
+            color: var(--foreground);
+            font-weight: 400;
+        }
+        .api-field.full {
+            grid-column: 1 / -1;
+        }
+        .api-field textarea {
+            margin-top: 0;
+            resize: vertical;
         }
         .row {
             display: flex;
@@ -245,7 +333,6 @@
             border: 1px solid var(--border);
             border-radius: calc(var(--radius) * 2);
             background: var(--card);
-            box-shadow: var(--shadow);
         }
         .group-button {
             display: flex;
@@ -302,12 +389,36 @@
                 flex: 0 0 auto;
                 white-space: nowrap;
             }
+            .api-fields {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .api-field.full {
+                grid-column: auto;
+            }
         }
         .api {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) repeat(4, max-content);
+            align-items: center;
+            gap: 8px;
             padding: 12px 10px;
             border-top: 1px solid var(--border);
             border-radius: var(--radius);
             transition: background-color 140ms;
+        }
+        .api > .grow {
+            min-width: 0;
+        }
+        @media (max-width: 900px) {
+            .api {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .api > .grow {
+                grid-column: 1 / -1;
+            }
+            .api > button {
+                width: 100%;
+            }
         }
         .api:hover {
             background: var(--muted);
@@ -316,6 +427,11 @@
             display: block;
             color: var(--muted-foreground);
             overflow-wrap: anywhere;
+        }
+        .queue-status {
+            color: var(--teal-strong);
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
         }
         .history-entry {
             display: flex;
@@ -343,6 +459,67 @@
             color: var(--foreground);
             font-size: 0.9rem;
         }
+        .run-config,
+        .comparison {
+            margin-bottom: 16px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--muted);
+        }
+        .run-config h3,
+        .comparison h3 {
+            margin: 0 0 10px;
+            font-size: 0.95rem;
+        }
+        .run-config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+        .run-config-item {
+            display: grid;
+            min-width: 0;
+            gap: 2px;
+        }
+        .run-config-item span {
+            color: var(--muted-foreground);
+            font-size: 0.82rem;
+        }
+        .run-config-item strong {
+            overflow-wrap: anywhere;
+            font-size: 0.92rem;
+        }
+        .comparison-meta {
+            margin: -4px 0 10px;
+            color: var(--muted-foreground);
+            font-size: 0.85rem;
+        }
+        .comparison-scroll {
+            overflow-x: auto;
+        }
+        .comparison table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        .comparison th,
+        .comparison td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            text-align: right;
+            white-space: nowrap;
+        }
+        .comparison th:first-child,
+        .comparison td:first-child {
+            text-align: left;
+        }
+        .comparison-better {
+            color: var(--teal-strong);
+        }
+        .comparison-worse {
+            color: var(--danger-strong);
+        }
         dialog {
             width: min(720px, calc(100vw - 32px));
             max-height: 85vh;
@@ -350,9 +527,8 @@
             padding: 20px;
             border: 1px solid var(--border);
             border-radius: calc(var(--radius) * 2);
-            background: var(--background);
+            background: var(--card);
             color: var(--foreground);
-            box-shadow: 0 24px 80px rgb(13 20 48 / 0.3);
         }
         dialog::backdrop {
             background: rgb(0 0 0 / 0.55);
@@ -406,20 +582,19 @@
         .bar i {
             height: 12px;
             border-radius: 3px;
-            background: linear-gradient(90deg, var(--chart-1), var(--chart-2));
-            box-shadow: 0 2px 6px rgb(102 92 231 / 0.25);
+            background: var(--chart-1);
         }
         .bar:nth-child(3) i {
-            background: linear-gradient(90deg, var(--chart-2), var(--chart-3));
+            background: var(--chart-2);
         }
         .bar:nth-child(4) i {
-            background: linear-gradient(90deg, var(--chart-3), var(--chart-4));
+            background: var(--chart-3);
         }
         .bar:nth-child(5) i {
-            background: linear-gradient(90deg, var(--chart-4), var(--chart-5));
+            background: var(--chart-4);
         }
         .bar:nth-child(6) i {
-            background: linear-gradient(90deg, var(--chart-5), var(--chart-1));
+            background: var(--chart-5);
         }
         .err {
             color: var(--destructive);
@@ -427,12 +602,19 @@
         }
     </style>
     <header class="app-header">
-        <h1>Oha GUI</h1>
+        <div class="brand">
+            <img src="/favicon.svg" alt="" />
+            <div>
+                <h1>Oha GUI</h1>
+                <p>HTTP load testing</p>
+            </div>
+        </div>
         <nav class="top-actions" aria-label="Main actions">
             <button id="openAddApi" type="button">Add API</button>
             <button id="allHistory">All history (0)</button>
             <button id="clearHistory" disabled>Clear all history</button>
             <button id="openSettings" type="button">Settings</button>
+            <button id="addToDesktop" type="button">Add to desktop</button>
         </nav>
     </header>
     <p id="settingsSummary" class="settings-summary" aria-live="polite"></p>
@@ -443,6 +625,7 @@
                 <h2 id="selectedGroupTitle">All APIs</h2>
                 <div class="row">
                     <span id="selectedGroupCount"></span>
+                    <span id="queueStatus" class="queue-status" hidden></span>
                     <label class="sort-control">
                         Sort by
                         <select id="sortByMethod" aria-label="Sort APIs">
@@ -461,7 +644,8 @@
             <h2 id="addApiTitle">Add API</h2>
             <button id="closeAddApi" type="button">Close</button>
         </div>
-        <details class="importer">
+
+        <details id="openApiImporter" class="importer">
             <summary>Import OpenAPI file (replaces all saved APIs)</summary>
             <div class="importer-content">
                 <p class="row">
@@ -469,32 +653,50 @@
                 </p>
             </div>
         </details>
-        <div class="row">
-            <input id="name" placeholder="Name" />
-            <select id="method">
-                <option>GET</option>
-                <option>POST</option>
-                <option>PUT</option>
-                <option>PATCH</option>
-                <option>DELETE</option>
-            </select>
-            <input
-                id="url"
-                class="grow"
-                placeholder="https://api.example.com/health"
-            />
-            <input id="apiGroup" placeholder="Group (optional)" />
+        <div class="api-fields">
+            <label class="api-field">
+                API name
+                <input id="name" placeholder="e.g. Health endpoint" />
+            </label>
+            <label class="api-field">
+                HTTP method
+                <select id="method">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                </select>
+            </label>
+            <label class="api-field full">
+                URL
+                <input id="url" placeholder="https://api.example.com/health" />
+            </label>
+            <label class="api-field">
+                Group (optional)
+                <input id="apiGroup" placeholder="e.g. Users" />
+            </label>
+            <label class="api-field full">
+                Cookies (optional; one name=value per line)
+                <textarea
+                    id="cookies"
+                    rows="2"
+                    placeholder="session=abc&#10;theme=dark"
+                ></textarea>
+            </label>
+            <label class="api-field full">
+                Headers (optional; one per line)
+                <textarea
+                    id="headers"
+                    rows="2"
+                    placeholder="Accept: application/json"
+                ></textarea>
+            </label>
+            <label class="api-field full">
+                Request body (optional)
+                <textarea id="body" rows="3"></textarea>
+            </label>
         </div>
-        <textarea
-            id="headers"
-            rows="2"
-            placeholder="Headers, one per line: Accept: application/json"
-        ></textarea>
-        <textarea
-            id="body"
-            rows="2"
-            placeholder="Request body (optional)"
-        ></textarea>
         <p><button id="save" type="button">Save API</button></p>
     </dialog>
     <dialog id="settingsDialog" aria-labelledby="settingsTitle">
@@ -552,7 +754,9 @@
         if (migratedApis) store("apis", apis);
         const savedHistory = load("history", []);
         let history = Array.isArray(savedHistory) ? savedHistory : [];
-        let busyApiId = null;
+        const testQueue = [];
+        let runningTest = null;
+        let processingQueue = false;
         let selectedGroup = null;
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
@@ -595,6 +799,14 @@
         function render() {
             $("allHistory").textContent = `All history (${history.length})`;
             $("clearHistory").disabled = history.length === 0;
+            const queuedCount = testQueue.length;
+            $("queueStatus").hidden = !runningTest && queuedCount === 0;
+            $("queueStatus").textContent = [
+                runningTest ? "1 running" : "",
+                queuedCount ? `${queuedCount} queued` : "",
+            ]
+                .filter(Boolean)
+                .join(" · ");
             const groups = new Map();
             apis.forEach((a, i) => {
                 const group = a.group || "Other";
@@ -639,27 +851,46 @@
                     return button;
                 }),
             );
-            $("selectedGroupTitle").textContent =
-                selectedGroup ?? "All APIs";
+            $("selectedGroupTitle").textContent = selectedGroup ?? "All APIs";
             $("selectedGroupCount").textContent =
                 `${visibleApis.length} ${visibleApis.length === 1 ? "API" : "APIs"}`;
             $("list").replaceChildren(
                 ...visibleApis.map(({ a, i }) => {
                     const row = el("div", null, "row api"),
                         info = el("div", null, "grow");
+                    const cookieCount = (a.cookies || "")
+                        .split(/\r?\n/)
+                        .filter((cookie) => cookie.trim()).length;
                     info.append(
                         el("strong", a.name),
                         el("small", a.method + " " + a.url),
                     );
-                    const run = el("button", "Run test", "go");
-                    if (busyApiId === a.id) run.textContent = "Testing…";
-                    run.disabled = busyApiId !== null;
-                    run.onclick = () => test(a);
-                    const runs = history.filter((entry) => entry.apiId === a.id);
-                    const historyButton = el(
-                        "button",
-                        `History (${runs.length})`,
+                    if (cookieCount)
+                        info.append(
+                            el(
+                                "small",
+                                `${cookieCount} cookie${cookieCount === 1 ? "" : "s"} configured`,
+                            ),
+                        );
+                    const queuedIndex = testQueue.findIndex(
+                        (job) => job.api.id === a.id,
                     );
+                    let run;
+                    if (runningTest?.api.id === a.id) {
+                        run = el("button", null, "running");
+                        run.disabled = true;
+                        const progress = el("span", null, "run-progress");
+                        progress.append(el("span", null, "run-progress-fill"));
+                        run.append(progress, el("span", "Running…"));
+                    } else if (queuedIndex >= 0) {
+                        run = el("button", `Queued #${queuedIndex + 1}`, "queued");
+                        run.disabled = true;
+                    } else {
+                        run = el("button", "Run test", "go");
+                        run.onclick = () => queueTest(a);
+                    }
+                    const runs = history.filter((entry) => entry.apiId === a.id);
+                    const historyButton = el("button", `History (${runs.length})`);
                     historyButton.onclick = () =>
                         showHistory(`History for ${a.name}`, runs);
                     const edit = el("button", "Edit");
@@ -680,12 +911,15 @@
         $("sortByMethod").onchange = render;
         function openApiDialog(api = null) {
             editingApiId = api?.id ?? null;
+            $("openApiImporter").hidden = Boolean(api);
+            $("openApiImporter").open = false;
             $("addApiTitle").textContent = api ? "Edit API" : "Add API";
             $("save").textContent = api ? "Update API" : "Save API";
             $("name").value = api?.name ?? "";
             $("method").value = api?.method ?? "GET";
             $("url").value = api?.url ?? "";
             $("headers").value = api?.headers ?? "";
+            $("cookies").value = api?.cookies ?? "";
             $("body").value = api?.body ?? "";
             $("apiGroup").value = api?.group ?? "";
             addApiDialog.showModal();
@@ -694,12 +928,39 @@
         $("closeAddApi").onclick = () => addApiDialog.close();
         $("openSettings").onclick = () => settingsDialog.showModal();
         $("closeSettings").onclick = () => settingsDialog.close();
+        $("addToDesktop").onclick = async () => {
+            const button = $("addToDesktop");
+            button.disabled = true;
+            button.textContent = "Adding to desktop…";
+            try {
+                const response = await fetch("/install-desktop", {
+                    method: "POST",
+                });
+                const message = await response.text();
+                if (!response.ok)
+                    throw new Error(message || `Request failed (${response.status})`);
+                showDialog("Desktop launcher", el("p", message));
+            } catch (error) {
+                showDialog(
+                    "Could not add to desktop",
+                    el("p", error.message, "err"),
+                );
+            } finally {
+                button.disabled = false;
+                button.textContent = "Add to desktop";
+            }
+        };
         $("save").onclick = () => {
             const a = Object.fromEntries(
-                ["name", "method", "url", "headers", "body", "apiGroup"].map((k) => [
-                    k,
-                    $(k).value.trim(),
-                ]),
+                [
+                    "name",
+                    "method",
+                    "url",
+                    "headers",
+                    "cookies",
+                    "body",
+                    "apiGroup",
+                ].map((k) => [k, $(k).value.trim()]),
             );
             if (!a.url) return $("url").focus();
             a.name = a.name || a.url;
@@ -708,7 +969,9 @@
             if (editingApiId) {
                 const index = apis.findIndex((api) => api.id === editingApiId);
                 if (index < 0) {
-                    alert("This API is no longer saved. Reopen the editor and try again.");
+                    alert(
+                        "This API is no longer saved. Reopen the editor and try again.",
+                    );
                     addApiDialog.close();
                     return;
                 }
@@ -723,7 +986,7 @@
                 apis = updated;
             }
             editingApiId = null;
-            ["name", "url", "headers", "body", "apiGroup"].forEach(
+            ["name", "url", "headers", "cookies", "body", "apiGroup"].forEach(
                 (key) => ($(key).value = ""),
             );
             $("method").value = "GET";
@@ -746,7 +1009,173 @@
             });
             return box;
         }
-        function renderResult(name, d) {
+        function previousRunFor(record) {
+            const index = history.findIndex((entry) => entry.id === record.id);
+            const olderRuns = index < 0 ? history : history.slice(index + 1);
+            return olderRuns.find(
+                (entry) =>
+                    entry.apiId === record.apiId && entry.result && !entry.error,
+            );
+        }
+        function configurationPanel(record) {
+            const config = record.config || {},
+                settings = record.settings || {},
+                panel = el("div", null, "run-config"),
+                grid = el("div", null, "run-config-grid");
+            panel.append(el("h3", "Run configuration"));
+            const items = [
+                ["Method", config.method ?? record.method],
+                ["URL", config.url ?? record.url],
+                ["Requests", settings.requests ?? config.requests],
+                ["Concurrency", settings.concurrency ?? config.concurrency],
+                ["Max req/s", settings.rate ?? config.rate],
+                [
+                    "Headers",
+                    config.headersCount == null
+                        ? null
+                        : `${config.headersCount} configured`,
+                ],
+                [
+                    "Cookies",
+                    config.cookiesCount == null
+                        ? null
+                        : `${config.cookiesCount} configured`,
+                ],
+                [
+                    "Request body",
+                    config.hasBody == null
+                        ? null
+                        : config.hasBody
+                          ? "Configured"
+                          : "None",
+                ],
+            ];
+            items.forEach(([label, value]) => {
+                if (value == null) return;
+                const item = el("div", null, "run-config-item");
+                item.append(el("span", label), el("strong", String(value)));
+                grid.append(item);
+            });
+            panel.append(grid);
+            return panel;
+        }
+        function successRate(result) {
+            const codes = Object.entries(result.statusCodeDistribution || {});
+            const errors = Object.entries(result.errorDistribution || {});
+            const total = codes.concat(errors).reduce((sum, [, count]) => sum + count, 0);
+            if (!total) return null;
+            const successful = codes
+                .filter(([code]) => Number(code) < 400)
+                .reduce((sum, [, count]) => sum + count, 0);
+            return (successful / total) * 100;
+        }
+        function comparisonPanel(currentResult, previous) {
+            if (!previous?.result) return null;
+            const currentSummary = currentResult.summary || {},
+                previousSummary = previous.result.summary || {};
+            const metrics = [
+                {
+                    label: "Requests/sec",
+                    current: currentSummary.requestsPerSec,
+                    previous: previousSummary.requestsPerSec,
+                    format: (value) => `${value.toFixed(1)} req/s`,
+                    higherIsBetter: true,
+                },
+                {
+                    label: "Average latency",
+                    current: currentSummary.average,
+                    previous: previousSummary.average,
+                    format: ms,
+                    higherIsBetter: false,
+                },
+                {
+                    label: "p95 latency",
+                    current: currentResult.latencyPercentiles?.p95,
+                    previous: previous.result.latencyPercentiles?.p95,
+                    format: ms,
+                    higherIsBetter: false,
+                },
+                {
+                    label: "Slowest latency",
+                    current: currentSummary.slowest,
+                    previous: previousSummary.slowest,
+                    format: ms,
+                    higherIsBetter: false,
+                },
+                {
+                    label: "Success rate",
+                    current: successRate(currentResult),
+                    previous: successRate(previous.result),
+                    format: (value) => `${value.toFixed(1)}%`,
+                    higherIsBetter: true,
+                    percentagePoints: true,
+                },
+            ].filter(
+                (metric) =>
+                    Number.isFinite(metric.current) &&
+                    Number.isFinite(metric.previous),
+            );
+            if (!metrics.length) return null;
+
+            const panel = el("div", null, "comparison");
+            panel.append(el("h3", "Compared with previous run"));
+            panel.append(
+                el(
+                    "p",
+                    previous.createdAt
+                        ? `Previous run · ${new Date(previous.createdAt).toLocaleString()}`
+                        : "Previous run",
+                    "comparison-meta",
+                ),
+            );
+            const table = el("table"),
+                head = el("thead"),
+                headerRow = el("tr"),
+                body = el("tbody");
+            ["Metric", "Previous", "This run", "Change"].forEach((label) =>
+                headerRow.append(el("th", label)),
+            );
+            head.append(headerRow);
+            metrics.forEach((metric) => {
+                const difference = metric.current - metric.previous;
+                const change =
+                    metric.percentagePoints
+                        ? `${difference > 0 ? "+" : ""}${difference.toFixed(1)} pp`
+                        : metric.previous === 0
+                          ? difference === 0
+                              ? "0.0%"
+                              : "n/a"
+                          : `${difference > 0 ? "+" : ""}${((difference / Math.abs(metric.previous)) * 100).toFixed(1)}%`;
+                const better =
+                    difference === 0
+                        ? null
+                        : metric.higherIsBetter
+                          ? difference > 0
+                          : difference < 0;
+                const row = el("tr");
+                row.append(
+                    el("th", metric.label),
+                    el("td", metric.format(metric.previous)),
+                    el("td", metric.format(metric.current)),
+                    el(
+                        "td",
+                        change,
+                        better === null
+                            ? ""
+                            : better
+                              ? "comparison-better"
+                              : "comparison-worse",
+                    ),
+                );
+                body.append(row);
+            });
+            table.append(head, body);
+            const scroll = el("div", null, "comparison-scroll");
+            scroll.append(table);
+            panel.append(scroll);
+            return panel;
+        }
+        function renderResult(name, d, record, previous) {
             const s = d.summary,
                 codes = Object.entries(d.statusCodeDistribution || {}),
                 errs = Object.entries(d.errorDistribution || {});
@@ -769,7 +1198,12 @@
             const result = el("div");
             result.append(
                 el("h2", "Result for " + name),
+                configurationPanel(record),
                 stats,
+            );
+            const comparison = comparisonPanel(d, previous);
+            if (comparison) result.append(comparison);
+            result.append(
                 el(
                     "p",
                     "Each percentile is the latency at or below which that share of requests finished. p50 is the median; p90 means 90% finished within that time, while the slowest 10% took longer.",
@@ -821,21 +1255,16 @@
                         const item = el("div", null, "history-entry");
                         const info = el("div");
                         info.append(
-                            el(
-                                "strong",
-                                `${record.method} ${record.apiName}`,
-                            ),
+                            el("strong", `${record.method} ${record.apiName}`),
                             el(
                                 "small",
                                 `${new Date(record.createdAt).toLocaleString()} · ${record.url}`,
                             ),
-                            el(
-                                "small",
-                                record.error ? "Failed" : "Completed",
-                            ),
+                            el("small", record.error ? "Failed" : "Completed"),
                         );
                         const open = el("button", "Open result");
-                        open.onclick = () => showHistoryRecord(record, title, records);
+                        open.onclick = () =>
+                            showHistoryRecord(record, title, records);
                         item.append(info, open);
                         content.append(item);
                     });
@@ -850,62 +1279,106 @@
             if (record.error) {
                 content.append(el("p", record.error, "err"));
             } else {
-                content.append(renderResult(record.apiName, record.result));
+                content.append(
+                    renderResult(
+                        record.apiName,
+                        record.result,
+                        record,
+                        previousRunFor(record),
+                    ),
+                );
             }
             showDialog(
                 `${record.method} ${record.apiName} · ${new Date(record.createdAt).toLocaleString()}`,
                 content,
             );
         }
-        async function test(a) {
-            busyApiId = a.id;
+        function queueTest(api) {
+            testQueue.push({ api: { ...api }, settings: current() });
             render();
-            showDialog("Testing " + a.name, el("p", "Testing…"));
-            const record = {
-                id: makeId(),
-                apiId: a.id,
-                apiName: a.name,
-                method: a.method,
-                url: a.url,
-                createdAt: new Date().toISOString(),
-                settings: current(),
-            };
-            let content;
-            let persistenceError = null;
-            try {
-                const res = await fetch("/run", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ ...a, ...current() }),
-                });
-                if (!res.ok) throw new Error(await res.text());
-                record.result = await res.json();
-                content = renderResult(a.name, record.result);
-            } catch (e) {
-                record.error = e.message;
-                content = el("p", e.message, "err");
+            return processTestQueue();
+        }
+        async function processTestQueue() {
+            if (processingQueue) return;
+            processingQueue = true;
+            let lastCompleted = null;
+            while (testQueue.length) {
+                const job = testQueue.shift();
+                runningTest = job;
+                render();
+                const api = job.api;
+                const record = {
+                    id: makeId(),
+                    apiId: api.id,
+                    apiName: api.name,
+                    method: api.method,
+                    url: api.url,
+                    createdAt: new Date().toISOString(),
+                    settings: job.settings,
+                    config: {
+                        method: api.method,
+                        url: api.url,
+                        requests: job.settings.requests,
+                        concurrency: job.settings.concurrency,
+                        rate: job.settings.rate,
+                        headersCount: (api.headers || "")
+                            .split(/\r?\n/)
+                            .filter((header) => header.trim()).length,
+                        cookiesCount: (api.cookies || "")
+                            .split(/\r?\n/)
+                            .filter((cookie) => cookie.trim()).length,
+                        hasBody: Boolean(api.body),
+                    },
+                };
+                let content;
+                let persistenceError = null;
+                try {
+                    const res = await fetch("/run", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ...api, ...job.settings }),
+                    });
+                    if (!res.ok) throw new Error(await res.text());
+                    record.result = await res.json();
+                    content = renderResult(
+                        api.name,
+                        record.result,
+                        record,
+                        previousRunFor(record),
+                    );
+                } catch (e) {
+                    record.error = e.message;
+                    content = el("p", e.message, "err");
+                }
+                history.unshift(record);
+                try {
+                    store("history", history);
+                } catch (e) {
+                    persistenceError = e.message;
+                }
+                if (persistenceError)
+                    content.prepend(
+                        el(
+                            "p",
+                            "Could not save this run to history: " +
+                                persistenceError,
+                            "err",
+                        ),
+                    );
+                lastCompleted = { record, content };
+                runningTest = null;
+                render();
             }
-            history.unshift(record);
-            try {
-                store("history", history);
-            } catch (e) {
-                persistenceError = e.message;
-            }
-            if (persistenceError)
-                content.prepend(
-                    el(
-                        "p",
-                        "Could not save this run to history: " +
-                            persistenceError,
-                        "err",
-                    ),
+            processingQueue = false;
+            if (lastCompleted) {
+                const { record, content } = lastCompleted;
+                showDialog(
+                    record.error
+                        ? "Test failed: " + record.apiName
+                        : "Result for " + record.apiName,
+                    content,
                 );
-            showDialog(
-                record.error ? "Test failed: " + a.name : "Result for " + a.name,
-                content,
-            );
-            busyApiId = null;
-            render();
+            }
         }
         $("closeDialog").onclick = () => dialog.close();
         $("allHistory").onclick = () => showHistory("All test history", history);
