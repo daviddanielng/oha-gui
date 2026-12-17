@@ -67,6 +67,10 @@ API definitions, shared cookies, test settings, and run history are stored in th
 
 The CI workflow runs on pushes and pull requests. It checks formatting, runs Clippy with warnings treated as errors, and runs the Rust test suite.
 
+## License
+
+Oha GUI is licensed under the [MIT License](LICENSE).
+
 ## Releases
 
 The GitHub Actions release workflow runs when a `v*` tag is pushed. The tag must match the package version in `Cargo.toml` (for example, `v0.1.0`). The workflow checks formatting, runs Clippy and tests, builds the Linux x86_64 release, and publishes the archive and SHA-256 checksum to GitHub Releases.
