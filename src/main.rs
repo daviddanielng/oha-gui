@@ -239,13 +239,13 @@ async fn oha(r: Run) -> Result<Value, String> {
     let mut cookie_values = Vec::new();
     for line in r.headers.lines().filter(|l| !l.trim().is_empty()) {
         let line = line.trim();
-        if let Some((name, value)) = line.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("cookie") {
-                if !value.trim().is_empty() {
-                    cookie_values.push(value.trim().to_owned());
-                }
-                continue;
+        if let Some((name, value)) = line.split_once(':')
+            && name.trim().eq_ignore_ascii_case("cookie")
+        {
+            if !value.trim().is_empty() {
+                cookie_values.push(value.trim().to_owned());
             }
+            continue;
         }
         cmd.args(["-H", line]);
     }

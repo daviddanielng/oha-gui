@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish Linux release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Verify tag matches package version
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oha-gui") | .version')"
+          if [[ "$tag_version" != "$package_version" ]]; then
+            echo "Tag v$package_version is required; got $GITHUB_REF_NAME." >&2
+            exit 1
+          fi
+
+      - name: Check formatting and tests
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package Linux release
+        run: |
+          set -euo pipefail
+          package_dir="dist/oha-gui-linux-x86_64"
+          archive="oha-gui-linux-x86_64.tar.gz"
+          mkdir -p "$package_dir"
+          install -m 755 target/release/oha-gui "$package_dir/oha-gui"
+          install -m 755 launch-desktop.sh "$package_dir/launch-desktop.sh"
+          install -m 644 src/assets/oha-icon.svg "$package_dir/oha-icon.svg"
+          install -m 644 README.md "$package_dir/README.md"
+          tar -czf "dist/$archive" -C dist oha-gui-linux-x86_64
+          (cd dist && sha256sum "$archive" > "$archive.sha256")
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --generate-notes \
+            --title "Oha GUI $GITHUB_REF_NAME" \
+            "dist/oha-gui-linux-x86_64.tar.gz" \
+            "dist/oha-gui-linux-x86_64.tar.gz.sha256"
