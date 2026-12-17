@@ -988,6 +988,15 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
         }
+        .notification-info {
+            margin: 0;
+            padding: 11px 12px;
+            border-left: 3px solid var(--chart-4);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            background: var(--muted);
+            color: var(--muted-foreground);
+            font-size: 0.82rem;
+        }
         .settings-field {
             display: grid;
             min-width: 0;
@@ -1389,6 +1398,17 @@
                 </label>
             </div>
         </div>
+        <div class="settings-section">
+            <div class="settings-section-heading">
+                <h3>Completion notifications</h3>
+                <span>One notification per test</span>
+            </div>
+            <p class="notification-info">
+                Your browser will ask for notification permission the first
+                time you run a test. Tests continue even if notifications are
+                blocked.
+            </p>
+        </div>
     </dialog>
     <dialog id="resultDialog" aria-labelledby="dialogTitle">
         <div class="dialog-header">
@@ -1433,6 +1453,7 @@
         const testQueue = [];
         let runningTest = null;
         let processingQueue = false;
+        let notificationPermissionPending = null;
         let selectedGroup = null;
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
@@ -2011,11 +2032,75 @@
                 content,
             );
         }
+        function requestNotificationPermission() {
+            if (typeof Notification === "undefined")
+                return Promise.resolve(null);
+            if (Notification.permission !== "default")
+                return Promise.resolve(Notification.permission);
+            if (typeof Notification.requestPermission !== "function")
+                return Promise.resolve(null);
+            if (!notificationPermissionPending) {
+                try {
+                    notificationPermissionPending = Notification.requestPermission()
+                        .catch((error) => {
+                            console.error(
+                                "Could not request browser notification permission:",
+                                error,
+                            );
+                            return "default";
+                        })
+                        .finally(() => {
+                            notificationPermissionPending = null;
+                        });
+                } catch (error) {
+                    console.error(
+                        "Could not request browser notification permission:",
+                        error,
+                    );
+                    return Promise.resolve(null);
+                }
+            }
+            return notificationPermissionPending;
+        }
+        function notifyTestCompletion(record, permission) {
+            void permission
+                .then((granted) => {
+                    if (
+                        granted !== "granted" ||
+                        typeof Notification === "undefined"
+                    )
+                        return;
+                    const failed = Boolean(record.error);
+                    const rate = record.result?.summary?.requestsPerSec;
+                    const rateText = Number.isFinite(rate)
+                        ? ` · ${rate.toFixed(1)} req/s`
+                        : "";
+                    const notification = new Notification(
+                        failed
+                            ? "Oha GUI test failed"
+                            : "Oha GUI test completed",
+                        {
+                            body: failed
+                                ? `${record.method} ${record.apiName} failed. Open Oha GUI to review the error.`
+                                : `${record.method} ${record.apiName} completed${rateText}`,
+                            icon: "/favicon.svg",
+                        },
+                    );
+                    notification.onclick = () => {
+                        window.focus();
+                        notification.close();
+                    };
+                })
+                .catch((error) => {
+                    console.error("Could not show browser notification:", error);
+                });
+        }
         function queueTest(api) {
             testQueue.push({
                 api: { ...api },
                 settings: current(),
                 cookies: globalCookies,
+                notificationPermission: requestNotificationPermission(),
             });
             render();
             return processTestQueue();
@@ -2081,6 +2166,7 @@
                 } catch (e) {
                     persistenceError = e.message;
                 }
+                notifyTestCompletion(record, job.notificationPermission);
                 if (persistenceError)
                     content.prepend(
                         el(
