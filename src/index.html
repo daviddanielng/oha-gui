@@ -2526,7 +2526,7 @@
             }
         };
         let selectedGroup = groupFromHash();
-        let selectedApiId = null;
+        let selectedApiId = load("selectedApiId", null);
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
         const cookiesDialog = $("cookiesDialog");
@@ -2709,8 +2709,13 @@
                 );
             }
             const allApis = Array.from(groups.values()).flat();
-            if (!apis.some((api) => api.id === selectedApiId))
-                selectedApiId = apis[0]?.id ?? null;
+            if (!apis.some((api) => api.id === selectedApiId)) {
+                const nextSelectedApiId = apis[0]?.id ?? null;
+                if (selectedApiId !== nextSelectedApiId) {
+                    selectedApiId = nextSelectedApiId;
+                    store("selectedApiId", selectedApiId);
+                }
+            }
             renderSelectedApi();
             const visibleApis = (
                 selectedGroup === null ? allApis : groups.get(selectedGroup)
@@ -2778,6 +2783,7 @@
                     info.setAttribute("aria-label", `Select API ${a.name}`);
                     info.onclick = () => {
                         selectedApiId = a.id;
+                        store("selectedApiId", selectedApiId);
                         render();
                     };
                     title.append(
