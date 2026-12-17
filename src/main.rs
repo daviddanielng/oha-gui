@@ -1,15 +1,18 @@
 use axum::{
-    http::{header::HOST, HeaderMap, StatusCode},
+    Json, Router,
+    http::{
+        HeaderMap, StatusCode,
+        header::{CONTENT_TYPE, HOST},
+    },
     response::{Html, IntoResponse},
     routing::{get, post},
-    Json, Router,
 };
 use serde::Deserialize;
 use serde_json::Value;
 use std::{sync::Arc, time::Duration};
 use tokio::{process::Command, sync::Semaphore};
 
-const ADDR: &str = "127.0.0.1:5555";
+const ADDR: &str = "127.0.0.1:56603";
 
 #[derive(Deserialize)]
 struct Run {
@@ -26,7 +29,7 @@ struct Run {
 fn local(h: &HeaderMap) -> bool {
     matches!(
         h.get(HOST).and_then(|v| v.to_str().ok()),
-        Some("localhost:5555" | "127.0.0.1:5555")
+        Some("localhost:56603" | "127.0.0.1:56603")
     )
 }
 
@@ -35,6 +38,24 @@ async fn index(h: HeaderMap) -> impl IntoResponse {
         return StatusCode::FORBIDDEN.into_response();
     }
     Html(include_str!("index.html")).into_response()
+}
+
+async fn favicon(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/svg+xml")],
+        include_str!("assets/oha-icon.svg"),
+    )
+        .into_response()
+}
+
+async fn health(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (StatusCode::OK, "oha-gui").into_response()
 }
 
 async fn oha(r: Run) -> Result<Value, String> {
@@ -69,22 +90,29 @@ async fn oha(r: Run) -> Result<Value, String> {
 async fn main() -> std::io::Result<()> {
     // One test at a time, so runs don't skew each other.
     let gate = Arc::new(Semaphore::new(1));
-    let app = Router::new().route("/", get(index)).route(
-        "/run",
-        post(move |h: HeaderMap, Json(r): Json<Run>| async move {
-            if !local(&h) {
-                return (StatusCode::FORBIDDEN, "Forbidden".to_string()).into_response();
-            }
-            let Ok(_permit) = gate.try_acquire() else {
-                return (StatusCode::CONFLICT, "A test is already running".to_string())
-                    .into_response();
-            };
-            match oha(r).await {
-                Ok(v) => Json(v).into_response(),
-                Err(e) => (StatusCode::BAD_REQUEST, e).into_response(),
-            }
-        }),
-    );
+    let app = Router::new()
+        .route("/", get(index))
+        .route("/favicon.svg", get(favicon))
+        .route("/healthz", get(health))
+        .route(
+            "/run",
+            post(move |h: HeaderMap, Json(r): Json<Run>| async move {
+                if !local(&h) {
+                    return (StatusCode::FORBIDDEN, "Forbidden".to_string()).into_response();
+                }
+                let Ok(_permit) = gate.try_acquire() else {
+                    return (
+                        StatusCode::CONFLICT,
+                        "A test is already running".to_string(),
+                    )
+                        .into_response();
+                };
+                match oha(r).await {
+                    Ok(v) => Json(v).into_response(),
+                    Err(e) => (StatusCode::BAD_REQUEST, e).into_response(),
+                }
+            }),
+        );
     let listener = tokio::net::TcpListener::bind(ADDR).await?;
     println!("Open http://{ADDR}");
     axum::serve(listener, app).await
