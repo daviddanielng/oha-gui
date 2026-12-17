@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Oha GUI</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --background: #f4f6ff;
+            --foreground: #1c2340;
+            --card: #ffffff;
+            --muted: #eef1ff;
+            --muted-foreground: #68708f;
+            --accent: #dce2ff;
+            --destructive: #bd365d;
+            --border: #dfe3f2;
+            --primary: #5b5bd6;
+            --primary-foreground: #ffffff;
+            --primary-soft: #e9eaff;
+            --primary-strong: #4444b3;
+            --teal-soft: #e0f7f4;
+            --teal-strong: #10766e;
+            --danger-soft: #fff0f2;
+            --danger-strong: #b4234a;
+            --chart-1: #665ce7;
+            --chart-2: #3e8fe0;
+            --chart-3: #24a99a;
+            --chart-4: #e5a13a;
+            --chart-5: #e4778d;
+            --glow-a: rgb(119 125 255 / 0.14);
+            --glow-b: rgb(67 194 176 / 0.12);
+            --shadow: 0 10px 30px rgb(48 58 112 / 0.07);
+            --radius: 0.625rem;
+            --font-sans:
+                "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif,
+                system-ui, sans-serif;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+                --background: #0c1222;
+                --foreground: #edf1ff;
+                --card: #141d33;
+                --muted: #1b2842;
+                --muted-foreground: #a4afcc;
+                --accent: #2a3a61;
+                --destructive: #ff8b9b;
+                --border: #293653;
+                --primary: #9293ff;
+                --primary-foreground: #171832;
+                --primary-soft: #242a50;
+                --primary-strong: #c1c2ff;
+                --teal-soft: #173a3d;
+                --teal-strong: #76ded0;
+                --danger-soft: #402535;
+                --danger-strong: #ffabb7;
+                --chart-1: #a09aff;
+                --chart-2: #69b4ff;
+                --chart-3: #60d3c4;
+                --chart-4: #f1bd68;
+                --chart-5: #ff9aab;
+                --glow-a: rgb(105 105 232 / 0.16);
+                --glow-b: rgb(45 166 157 / 0.1);
+                --shadow: 0 12px 34px rgb(0 0 0 / 0.22);
+            }
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 32px 16px;
+            min-height: 100vh;
+            background:
+                radial-gradient(900px circle at 8% 0%, var(--glow-a), transparent 58%),
+                radial-gradient(760px circle at 92% 10%, var(--glow-b), transparent 55%),
+                var(--background);
+            color: var(--foreground);
+            font: 15px/1.5 var(--font-sans);
+        }
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .app-header h1 {
+            flex: 0 0 auto;
+            margin: 0;
+            color: var(--primary-strong);
+        }
+        .top-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .settings-summary {
+            width: fit-content;
+            margin: -8px 0 20px;
+            padding: 7px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--muted-foreground);
+            font-size: 0.9rem;
+            font-variant-numeric: tabular-nums;
+            box-shadow: var(--shadow);
+        }
+        @media (max-width: 640px) {
+            .app-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .top-actions {
+                justify-content: flex-start;
+            }
+        }
+        section {
+            margin-bottom: 16px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) * 2);
+            background: var(--card);
+            box-shadow: var(--shadow);
+        }
+        h1 {
+            margin: 0 0 20px;
+            font-size: 1.75rem;
+            letter-spacing: -0.04em;
+        }
+        h2 {
+            margin: 0 0 12px;
+            font-size: 1rem;
+        }
+        input,
+        select,
+        textarea,
+        button {
+            box-sizing: border-box;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 7px 10px;
+            background: var(--card);
+            color: var(--foreground);
+            font: inherit;
+            box-shadow: 0 1px 2px rgb(30 41 80 / 0.04);
+        }
+        button {
+            cursor: pointer;
+            transition:
+                background-color 140ms,
+                border-color 140ms,
+                color 140ms,
+                opacity 140ms,
+                transform 140ms,
+                box-shadow 140ms;
+        }
+        button:not(.go):hover:not(:disabled) {
+            background: var(--muted);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+        #openAddApi,
+        #openSettings {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: var(--primary-foreground);
+        }
+        #allHistory {
+            border-color: transparent;
+            background: var(--teal-soft);
+            color: var(--teal-strong);
+        }
+        #clearHistory {
+            border-color: transparent;
+            background: var(--danger-soft);
+            color: var(--danger-strong);
+        }
+        button.go {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: var(--primary-foreground);
+        }
+        button.go:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        textarea {
+            width: 100%;
+            margin-top: 8px;
+        }
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .grow {
+            flex: 1;
+            min-width: 200px;
+        }
+        label input {
+            width: 90px;
+        }
+        .importer {
+            margin: 0 0 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--muted);
+        }
+        .importer summary {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .importer summary:hover {
+            background: var(--muted);
+        }
+        .importer-content {
+            padding: 0 12px 12px;
+        }
+        .importer-content p {
+            margin: 0;
+        }
+        .api-browser {
+            display: grid;
+            grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+            align-items: start;
+            gap: 16px;
+        }
+        .group-nav {
+            position: sticky;
+            top: 16px;
+            display: grid;
+            align-content: start;
+            gap: 6px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) * 2);
+            background: var(--card);
+            box-shadow: var(--shadow);
+        }
+        .group-button {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            text-align: left;
+        }
+        .group-button[aria-pressed="true"] {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+            font-weight: 600;
+        }
+        .group-count {
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--muted);
+            color: var(--muted-foreground);
+            font-size: 0.85em;
+            font-variant-numeric: tabular-nums;
+        }
+        .api-results {
+            min-width: 0;
+        }
+        .api-results-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .api-results-heading h2 {
+            overflow-wrap: anywhere;
+        }
+        .sort-control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted-foreground);
+            white-space: nowrap;
+        }
+        @media (max-width: 640px) {
+            .api-browser {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .group-nav {
+                position: static;
+                display: flex;
+                overflow-x: auto;
+            }
+            .group-button {
+                width: auto;
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+        }
+        .api {
+            padding: 12px 10px;
+            border-top: 1px solid var(--border);
+            border-radius: var(--radius);
+            transition: background-color 140ms;
+        }
+        .api:hover {
+            background: var(--muted);
+        }
+        .api small {
+            display: block;
+            color: var(--muted-foreground);
+            overflow-wrap: anywhere;
+        }
+        .history-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+        .history-entry:hover {
+            background: var(--muted);
+        }
+        .history-entry small {
+            display: block;
+            color: var(--muted-foreground);
+            overflow-wrap: anywhere;
+        }
+        .result-help {
+            margin: -8px 0 12px;
+            padding: 9px 12px;
+            border-left: 3px solid var(--chart-2);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            background: var(--primary-soft);
+            color: var(--foreground);
+            font-size: 0.9rem;
+        }
+        dialog {
+            width: min(720px, calc(100vw - 32px));
+            max-height: 85vh;
+            overflow: auto;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) * 2);
+            background: var(--background);
+            color: var(--foreground);
+            box-shadow: 0 24px 80px rgb(13 20 48 / 0.3);
+        }
+        dialog::backdrop {
+            background: rgb(0 0 0 / 0.55);
+        }
+        .dialog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .dialog-header h2 {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stats > div {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--muted);
+        }
+        .stats > div:nth-child(2) {
+            background: var(--teal-soft);
+        }
+        .stats > div:nth-child(3) {
+            background: var(--primary-soft);
+        }
+        .stats > div:nth-child(4) {
+            background: var(--danger-soft);
+        }
+        .stats b {
+            display: block;
+            font-size: 1.6rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--primary-strong);
+        }
+        .bar {
+            display: grid;
+            grid-template-columns: 60px 1fr 90px;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .bar i {
+            height: 12px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--chart-1), var(--chart-2));
+            box-shadow: 0 2px 6px rgb(102 92 231 / 0.25);
+        }
+        .bar:nth-child(3) i {
+            background: linear-gradient(90deg, var(--chart-2), var(--chart-3));
+        }
+        .bar:nth-child(4) i {
+            background: linear-gradient(90deg, var(--chart-3), var(--chart-4));
+        }
+        .bar:nth-child(5) i {
+            background: linear-gradient(90deg, var(--chart-4), var(--chart-5));
+        }
+        .bar:nth-child(6) i {
+            background: linear-gradient(90deg, var(--chart-5), var(--chart-1));
+        }
+        .err {
+            color: var(--destructive);
+            white-space: pre-wrap;
+        }
+    </style>
+    <header class="app-header">
+        <h1>Oha GUI</h1>
+        <nav class="top-actions" aria-label="Main actions">
+            <button id="openAddApi" type="button">Add API</button>
+            <button id="allHistory">All history (0)</button>
+            <button id="clearHistory" disabled>Clear all history</button>
+            <button id="openSettings" type="button">Settings</button>
+        </nav>
+    </header>
+    <p id="settingsSummary" class="settings-summary" aria-live="polite"></p>
+    <div class="api-browser">
+        <nav id="groupNav" class="group-nav" aria-label="API groups"></nav>
+        <section class="api-results">
+            <div class="api-results-heading">
+                <h2 id="selectedGroupTitle">All APIs</h2>
+                <div class="row">
+                    <span id="selectedGroupCount"></span>
+                    <label class="sort-control">
+                        Sort by
+                        <select id="sortByMethod" aria-label="Sort APIs">
+                            <option value="default">Default order</option>
+                            <option value="method">Method</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div id="list"></div>
+        </section>
+    </div>
+
+    <dialog id="addApiDialog" aria-labelledby="addApiTitle">
+        <div class="dialog-header">
+            <h2 id="addApiTitle">Add API</h2>
+            <button id="closeAddApi" type="button">Close</button>
+        </div>
+        <details class="importer">
+            <summary>Import OpenAPI file (replaces all saved APIs)</summary>
+            <div class="importer-content">
+                <p class="row">
+                    <input id="spec" type="file" accept=".json,.yaml,.yml" />
+                </p>
+            </div>
+        </details>
+        <div class="row">
+            <input id="name" placeholder="Name" />
+            <select id="method">
+                <option>GET</option>
+                <option>POST</option>
+                <option>PUT</option>
+                <option>PATCH</option>
+                <option>DELETE</option>
+            </select>
+            <input
+                id="url"
+                class="grow"
+                placeholder="https://api.example.com/health"
+            />
+            <input id="apiGroup" placeholder="Group (optional)" />
+        </div>
+        <textarea
+            id="headers"
+            rows="2"
+            placeholder="Headers, one per line: Accept: application/json"
+        ></textarea>
+        <textarea
+            id="body"
+            rows="2"
+            placeholder="Request body (optional)"
+        ></textarea>
+        <p><button id="save" type="button">Save API</button></p>
+    </dialog>
+    <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+        <div class="dialog-header">
+            <h2 id="settingsTitle">Test settings</h2>
+            <button id="closeSettings" type="button">Close</button>
+        </div>
+        <div class="row" id="presets"></div>
+        <div class="row" style="margin-top: 12px">
+            <label
+                >Requests <input id="requests" type="number" min="1" max="10000"
+            /></label>
+            <label
+                >Concurrency <input id="concurrency" type="number" min="1" max="100"
+            /></label>
+            <label
+                >Max req/s <input id="rate" type="number" min="1" max="500"
+            /></label>
+        </div>
+    </dialog>
+    <dialog id="resultDialog" aria-labelledby="dialogTitle">
+        <div class="dialog-header">
+            <h2 id="dialogTitle"></h2>
+            <button id="closeDialog" type="button">Close</button>
+        </div>
+        <div id="dialogContent"></div>
+    </dialog>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+    <script>
+        const $ = (id) => document.getElementById(id);
+        const load = (k, d) => {
+            try {
+                return JSON.parse(localStorage.getItem(k)) ?? d;
+            } catch {
+                return d;
+            }
+        };
+        const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+        const el = (tag, text, cls) => {
+            const e = document.createElement(tag);
+            if (text != null) e.textContent = text;
+            if (cls) e.className = cls;
+            return e;
+        };
+        const makeId = () =>
+            globalThis.crypto?.randomUUID?.() ??
+            `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const storedApis = load("apis", []);
+        let migratedApis = false;
+        let apis = storedApis.map((api) => {
+            if (api.id) return api;
+            migratedApis = true;
+            return { ...api, id: makeId() };
+        });
+        if (migratedApis) store("apis", apis);
+        const savedHistory = load("history", []);
+        let history = Array.isArray(savedHistory) ? savedHistory : [];
+        let busyApiId = null;
+        let selectedGroup = null;
+        let editingApiId = null;
+        const addApiDialog = $("addApiDialog");
+        const settingsDialog = $("settingsDialog");
+        const dialog = $("resultDialog");
+        const keys = ["requests", "concurrency", "rate"];
+        const current = () =>
+            Object.fromEntries(keys.map((k) => [k, Number($(k).value) || 1]));
+        const renderSettingsSummary = () => {
+            const v = current();
+            $("settingsSummary").textContent =
+                `Requests: ${v.requests} · Concurrency: ${v.concurrency} · Max req/s: ${v.rate}`;
+        };
+        const apply = (v) => {
+            keys.forEach((k) => ($(k).value = v[k]));
+            store("settings", v);
+            renderSettingsSummary();
+        };
+        [
+            ["Smoke", 10, 1, 2],
+            ["Light", 100, 5, 10],
+            ["Medium", 500, 20, 50],
+            ["Heavy", 5000, 100, 500],
+            ["Burst", 1000, 25, 250],
+            ["Max", 10000, 100, 500],
+        ].forEach(([n, requests, concurrency, rate]) => {
+            const b = el("button", n);
+            b.onclick = () => apply({ requests, concurrency, rate });
+            $("presets").append(b);
+        });
+        apply(load("settings", { requests: 100, concurrency: 5, rate: 10 }));
+        keys.forEach(
+            (k) =>
+                ($(k).oninput = () => {
+                    store("settings", current());
+                    renderSettingsSummary();
+                }),
+        );
+
+        function render() {
+            $("allHistory").textContent = `All history (${history.length})`;
+            $("clearHistory").disabled = history.length === 0;
+            const groups = new Map();
+            apis.forEach((a, i) => {
+                const group = a.group || "Other";
+                if (!groups.has(group)) groups.set(group, []);
+                groups.get(group).push({ a, i });
+            });
+            if (selectedGroup !== null && !groups.has(selectedGroup))
+                selectedGroup = null;
+            const allApis = Array.from(groups.values()).flat();
+            const visibleApis = (
+                selectedGroup === null ? allApis : groups.get(selectedGroup)
+            ).slice();
+            if ($("sortByMethod").value === "method")
+                visibleApis.sort(
+                    (left, right) =>
+                        left.a.method.localeCompare(right.a.method) ||
+                        left.i - right.i,
+                );
+            const groupOptions = [
+                ["All APIs", null, allApis.length],
+                ...Array.from(groups, ([name, entries]) => [
+                    name,
+                    name,
+                    entries.length,
+                ]),
+            ];
+            $("groupNav").replaceChildren(
+                ...groupOptions.map(([label, group, count]) => {
+                    const button = el("button", null, "group-button");
+                    button.setAttribute(
+                        "aria-pressed",
+                        String(selectedGroup === group),
+                    );
+                    button.append(
+                        el("span", label),
+                        el("span", String(count), "group-count"),
+                    );
+                    button.onclick = () => {
+                        selectedGroup = group;
+                        render();
+                    };
+                    return button;
+                }),
+            );
+            $("selectedGroupTitle").textContent =
+                selectedGroup ?? "All APIs";
+            $("selectedGroupCount").textContent =
+                `${visibleApis.length} ${visibleApis.length === 1 ? "API" : "APIs"}`;
+            $("list").replaceChildren(
+                ...visibleApis.map(({ a, i }) => {
+                    const row = el("div", null, "row api"),
+                        info = el("div", null, "grow");
+                    info.append(
+                        el("strong", a.name),
+                        el("small", a.method + " " + a.url),
+                    );
+                    const run = el("button", "Run test", "go");
+                    if (busyApiId === a.id) run.textContent = "Testing…";
+                    run.disabled = busyApiId !== null;
+                    run.onclick = () => test(a);
+                    const runs = history.filter((entry) => entry.apiId === a.id);
+                    const historyButton = el(
+                        "button",
+                        `History (${runs.length})`,
+                    );
+                    historyButton.onclick = () =>
+                        showHistory(`History for ${a.name}`, runs);
+                    const edit = el("button", "Edit");
+                    edit.onclick = () => openApiDialog(a);
+                    const del = el("button", "Delete");
+                    del.onclick = () => {
+                        apis.splice(i, 1);
+                        store("apis", apis);
+                        render();
+                    };
+                    row.append(info, run, historyButton, edit, del);
+                    return row;
+                }),
+            );
+            if (!apis.length)
+                $("list").append(el("p", "No saved APIs yet. Add one above."));
+        }
+        $("sortByMethod").onchange = render;
+        function openApiDialog(api = null) {
+            editingApiId = api?.id ?? null;
+            $("addApiTitle").textContent = api ? "Edit API" : "Add API";
+            $("save").textContent = api ? "Update API" : "Save API";
+            $("name").value = api?.name ?? "";
+            $("method").value = api?.method ?? "GET";
+            $("url").value = api?.url ?? "";
+            $("headers").value = api?.headers ?? "";
+            $("body").value = api?.body ?? "";
+            $("apiGroup").value = api?.group ?? "";
+            addApiDialog.showModal();
+        }
+        $("openAddApi").onclick = () => openApiDialog();
+        $("closeAddApi").onclick = () => addApiDialog.close();
+        $("openSettings").onclick = () => settingsDialog.showModal();
+        $("closeSettings").onclick = () => settingsDialog.close();
+        $("save").onclick = () => {
+            const a = Object.fromEntries(
+                ["name", "method", "url", "headers", "body", "apiGroup"].map((k) => [
+                    k,
+                    $(k).value.trim(),
+                ]),
+            );
+            if (!a.url) return $("url").focus();
+            a.name = a.name || a.url;
+            a.group = a.apiGroup;
+            delete a.apiGroup;
+            if (editingApiId) {
+                const index = apis.findIndex((api) => api.id === editingApiId);
+                if (index < 0) {
+                    alert("This API is no longer saved. Reopen the editor and try again.");
+                    addApiDialog.close();
+                    return;
+                }
+                const updated = apis.slice();
+                updated[index] = { ...updated[index], ...a, id: editingApiId };
+                store("apis", updated);
+                apis = updated;
+            } else {
+                a.id = makeId();
+                const updated = [...apis, a];
+                store("apis", updated);
+                apis = updated;
+            }
+            editingApiId = null;
+            ["name", "url", "headers", "body", "apiGroup"].forEach(
+                (key) => ($(key).value = ""),
+            );
+            $("method").value = "GET";
+            $("addApiTitle").textContent = "Add API";
+            $("save").textContent = "Save API";
+            addApiDialog.close();
+            render();
+        };
+        const ms = (s) => (s == null ? "n/a" : (s * 1000).toFixed(1) + " ms");
+        function bars(title, rows, fmt) {
+            const max = Math.max(...rows.map((r) => r[1] || 0)) || 1,
+                box = el("div");
+            box.append(el("h2", title));
+            rows.forEach(([label, v]) => {
+                const r = el("div", null, "bar"),
+                    i = el("i");
+                i.style.width = ((v || 0) / max) * 100 + "%";
+                r.append(el("span", label), i, el("span", fmt(v)));
+                box.append(r);
+            });
+            return box;
+        }
+        function renderResult(name, d) {
+            const s = d.summary,
+                codes = Object.entries(d.statusCodeDistribution || {}),
+                errs = Object.entries(d.errorDistribution || {});
+            const total = codes.concat(errs).reduce((n, [, c]) => n + c, 0),
+                ok = codes.filter(([c]) => c < 400).reduce((n, [, c]) => n + c, 0);
+            const stats = el("div", null, "stats");
+            [
+                [
+                    "2xx/3xx responses",
+                    total ? ((ok / total) * 100).toFixed(1) + "%" : "n/a",
+                ],
+                ["Requests per second", s.requestsPerSec?.toFixed(1) ?? "n/a"],
+                ["Average", ms(s.average)],
+                ["Slowest", ms(s.slowest)],
+            ].forEach(([k, v]) => {
+                const c = el("div", k);
+                c.prepend(el("b", v));
+                stats.append(c);
+            });
+            const result = el("div");
+            result.append(
+                el("h2", "Result for " + name),
+                stats,
+                el(
+                    "p",
+                    "Each percentile is the latency at or below which that share of requests finished. p50 is the median; p90 means 90% finished within that time, while the slowest 10% took longer.",
+                    "result-help",
+                ),
+                bars(
+                    "Latency percentiles",
+                    ["p50", "p75", "p90", "p95", "p99"].map((p) => [
+                        p,
+                        d.latencyPercentiles?.[p],
+                    ]),
+                    ms,
+                ),
+                bars("Status codes", codes, String),
+            );
+            if (errs.length)
+                result.append(
+                    bars(
+                        "Errors",
+                        errs.map(([k, v], i) => ["#" + (i + 1), v]),
+                        String,
+                    ),
+                    el(
+                        "p",
+                        errs.map(([k, v], i) => `#${i + 1} ${k}`).join("\n"),
+                        "err",
+                    ),
+                );
+            return result;
+        }
+        function showDialog(title, content) {
+            $("dialogTitle").textContent = title;
+            $("dialogContent").replaceChildren(content);
+            if (!dialog.open) dialog.showModal();
+        }
+        function showHistory(title, records) {
+            const content = el("div");
+            if (!records.length) {
+                content.append(el("p", "No test history for this API yet."));
+            } else {
+                records
+                    .slice()
+                    .sort(
+                        (a, b) =>
+                            new Date(b.createdAt).getTime() -
+                            new Date(a.createdAt).getTime(),
+                    )
+                    .forEach((record) => {
+                        const item = el("div", null, "history-entry");
+                        const info = el("div");
+                        info.append(
+                            el(
+                                "strong",
+                                `${record.method} ${record.apiName}`,
+                            ),
+                            el(
+                                "small",
+                                `${new Date(record.createdAt).toLocaleString()} · ${record.url}`,
+                            ),
+                            el(
+                                "small",
+                                record.error ? "Failed" : "Completed",
+                            ),
+                        );
+                        const open = el("button", "Open result");
+                        open.onclick = () => showHistoryRecord(record, title, records);
+                        item.append(info, open);
+                        content.append(item);
+                    });
+            }
+            showDialog(title, content);
+        }
+        function showHistoryRecord(record, listTitle, records) {
+            const content = el("div");
+            const back = el("button", "Back to history");
+            back.onclick = () => showHistory(listTitle, records);
+            content.append(back);
+            if (record.error) {
+                content.append(el("p", record.error, "err"));
+            } else {
+                content.append(renderResult(record.apiName, record.result));
+            }
+            showDialog(
+                `${record.method} ${record.apiName} · ${new Date(record.createdAt).toLocaleString()}`,
+                content,
+            );
+        }
+        async function test(a) {
+            busyApiId = a.id;
+            render();
+            showDialog("Testing " + a.name, el("p", "Testing…"));
+            const record = {
+                id: makeId(),
+                apiId: a.id,
+                apiName: a.name,
+                method: a.method,
+                url: a.url,
+                createdAt: new Date().toISOString(),
+                settings: current(),
+            };
+            let content;
+            let persistenceError = null;
+            try {
+                const res = await fetch("/run", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ...a, ...current() }),
+                });
+                if (!res.ok) throw new Error(await res.text());
+                record.result = await res.json();
+                content = renderResult(a.name, record.result);
+            } catch (e) {
+                record.error = e.message;
+                content = el("p", e.message, "err");
+            }
+            history.unshift(record);
+            try {
+                store("history", history);
+            } catch (e) {
+                persistenceError = e.message;
+            }
+            if (persistenceError)
+                content.prepend(
+                    el(
+                        "p",
+                        "Could not save this run to history: " +
+                            persistenceError,
+                        "err",
+                    ),
+                );
+            showDialog(
+                record.error ? "Test failed: " + a.name : "Result for " + a.name,
+                content,
+            );
+            busyApiId = null;
+            render();
+        }
+        $("closeDialog").onclick = () => dialog.close();
+        $("allHistory").onclick = () => showHistory("All test history", history);
+        $("clearHistory").onclick = () => {
+            if (
+                !history.length ||
+                !confirm(`Clear all ${history.length} saved test results?`)
+            )
+                return;
+            try {
+                store("history", []);
+                history = [];
+                render();
+                if (dialog.open) dialog.close();
+            } catch (e) {
+                alert("Could not clear history. " + e.message);
+            }
+        };
+        // OpenAPI 3.x and Swagger 2.0 import
+        function parseSpec(doc) {
+            if (!doc?.paths)
+                throw new Error('No "paths" found. Is this an OpenAPI file?');
+            const deref = (o) => {
+                const seen = new Set();
+                while (o?.$ref && !seen.has(o.$ref)) {
+                    seen.add(o.$ref);
+                    o = o.$ref
+                        .slice(2)
+                        .split("/")
+                        .reduce(
+                            (n, k) => n?.[k.replace(/~1/g, "/").replace(/~0/g, "~")],
+                            doc,
+                        );
+                }
+                return o || {};
+            };
+            const sample = (raw, depth = 0) => {
+                const s = deref(raw),
+                    given = s.example ?? s.default ?? s.enum?.[0];
+                if (given !== undefined) return given;
+                if (depth > 5) return null;
+                if (s.allOf)
+                    return Object.assign(
+                        {},
+                        ...s.allOf.map((x) => sample(x, depth + 1)),
+                    );
+                const alt = s.oneOf || s.anyOf;
+                if (alt) return sample(alt[0], depth + 1);
+                if (s.type === "object" || s.properties)
+                    return Object.fromEntries(
+                        (s.required || []).map((k) => [
+                            k,
+                            sample(s.properties?.[k], depth + 1),
+                        ]),
+                    );
+                if (s.type === "array") return [sample(s.items, depth + 1)];
+                if (s.type === "integer" || s.type === "number")
+                    return s.minimum ?? 1;
+                if (s.type === "boolean") return true;
+                return (
+                    {
+                        email: "user@example.com",
+                        uuid: "00000000-0000-0000-0000-000000000000",
+                        date: "2026-01-01",
+                        "date-time": "2026-01-01T00:00:00Z",
+                    }[s.format] || "test"
+                );
+            };
+            let base =
+                doc.servers?.[0]?.url ??
+                (doc.host
+                    ? `${doc.schemes?.[0] || "https"}://${doc.host}${doc.basePath || ""}`
+                    : doc.basePath || "");
+            for (const [k, v] of Object.entries(doc.servers?.[0]?.variables || {}))
+                base = base.replace(`{${k}}`, v.default);
+            if (!/^https?:/.test(base)) {
+                const origin = prompt(
+                    "The file has no full server URL. Enter one, e.g. https://api.example.com",
+                );
+                if (!origin) throw new Error("Import cancelled");
+                base = origin.replace(/\/$/, "") + base;
+            }
+            const out = [];
+            for (const [path, item] of Object.entries(doc.paths))
+                for (const m of ["get", "post", "put", "patch", "delete"]) {
+                    const op = item[m];
+                    if (!op) continue;
+                    const params = new Map(
+                        [...(item.parameters || []), ...(op.parameters || [])]
+                            .map(deref)
+                            .map((p) => [p.in + p.name, p]),
+                    );
+                    let url = base.replace(/\/$/, "") + path,
+                        body = "";
+                    const query = new URLSearchParams(),
+                        headers = [],
+                        form = new URLSearchParams();
+                    for (const p of params.values()) {
+                        if (!p.required && p.in !== "path") continue;
+                        const v = p.example ?? sample(p.schema || p);
+                        const text =
+                            typeof v === "object" ? JSON.stringify(v) : String(v);
+                        if (p.in === "path")
+                            url = url.replace(
+                                `{${p.name}}`,
+                                encodeURIComponent(text),
+                            );
+                        if (p.in === "query") query.append(p.name, text);
+                        if (p.in === "header") headers.push(`${p.name}: ${text}`);
+                        if (p.in === "formData") form.append(p.name, text);
+                        if (p.in === "body") {
+                            body = JSON.stringify(v);
+                            headers.push("Content-Type: application/json");
+                        }
+                    }
+                    if (String(form)) {
+                        body = String(form);
+                        headers.push(
+                            "Content-Type: application/x-www-form-urlencoded",
+                        );
+                    }
+                    const content = deref(op.requestBody).content;
+                    if (content?.["application/json"]) {
+                        const c = content["application/json"];
+                        body = JSON.stringify(c.example ?? sample(c.schema));
+                        headers.push("Content-Type: application/json");
+                    }
+                    if (String(query)) url += "?" + query;
+                    out.push({
+                        id: makeId(),
+                        name:
+                            op.summary ||
+                            op.operationId ||
+                            m.toUpperCase() + " " + path,
+                        group: op.tags?.[0] || "Other",
+                        method: m.toUpperCase(),
+                        url,
+                        headers: headers.join("\n"),
+                        body,
+                    });
+                }
+            if (!out.length)
+                throw new Error(
+                    "No GET, POST, PUT, PATCH or DELETE operations found",
+                );
+            return out;
+        }
+        $("spec").onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                if (
+                    !confirm(
+                        `Importing ${file.name} will remove ALL ${apis.length} saved APIs. Continue?`,
+                    )
+                )
+                    return;
+                const next = parseSpec(jsyaml.load(await file.text()));
+                store("apis", next);
+                apis = next;
+                render();
+            } catch (err) {
+                alert("Import failed, saved APIs kept. " + err.message);
+            } finally {
+                e.target.value = "";
+            }
+        };
+        render();
+    </script>
+</html>
