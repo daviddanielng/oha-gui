@@ -7,7 +7,7 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
 - Linux for the applications-menu launcher; the prebuilt release targets x86_64.
 - [`oha`](https://github.com/hatoo/oha) installed and available on `PATH`.
 - Rust and Cargo (edition 2024) only when building or running from source.
-- `curl` and `xdg-open` for the desktop launcher. A supported desktop notification tool (`zenity`, `kdialog`, or `xmessage`) is optional and is used to report launch errors.
+- `curl` for the desktop launcher. Chromium or Chrome opens the launcher in an app-style window; `xdg-open` is used as a fallback. A supported desktop notification tool (`zenity`, `kdialog`, or `xmessage`) is optional and is used to report launch errors.
 
 ## Install a release
 
@@ -26,8 +26,14 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
    ./launch-desktop.sh
    ```
 
-   The launcher opens the existing app if it is already running; otherwise it starts it and opens the browser. The app listens at <http://127.0.0.1:56603>.
+   The launcher opens the existing app if it is already running; otherwise it starts it and opens an app-style browser window when Chromium or Chrome is available. The app listens at <http://127.0.0.1:56603>.
 4. To add or update the launcher in your applications menu, click **Add to applications** in the app.
+
+## Install as a PWA
+
+Oha GUI includes a web app manifest, install icons, and a service worker that caches the app shell. In a supported browser, use its **Install app** button when available, or choose the browser's install option from its menu. The button is hidden when Oha GUI is already running as an installed app. The Linux launcher uses Chromium/Chrome app mode for a standalone window and falls back to the default browser if neither is installed.
+
+The app remains a local service: its server must be running to execute tests. The cached shell may open offline, but load tests and any uncached remote resources still require a connection.
 
 ## Build and install from source
 
@@ -49,11 +55,11 @@ The installer adds or overwrites the launcher in `$XDG_DATA_HOME/applications` (
 
 ## Using the app
 
-- **APIs:** Add or edit endpoints manually, or import an OpenAPI 3.x / Swagger 2.0 JSON or YAML file. Importing replaces all saved APIs. Imported endpoints are grouped by their first tag; untagged and manually added endpoints go under **Other**. Filter by group and sort by HTTP method.
+- **APIs:** Add or edit endpoints manually, or import an OpenAPI 3.x / Swagger 2.0 JSON or YAML file. Importing replaces all saved APIs. Imported endpoints are grouped by their first tag; untagged and manually added endpoints go under **Other**. The selected group and API are reflected in the URL so reloads restore both. Select an API to see its run history and edit or delete it.
 - **Cookies:** Set shared `name=value` pairs in the header’s **Cookies** dialog. They are sent with every API test, so only use cookies appropriate for all saved endpoints. Previously saved API-specific cookie values are no longer used; add any needed values to the shared setting.
-- **Test settings:** Choose a preset or set request count, concurrency, and maximum requests per second. Settings are saved automatically and shown above the API list.
-- **Runs:** Tests execute one at a time in a queue. The active API shows an indeterminate progress indicator because oha reports progress only when a run completes. Results include run configuration, latency percentiles, and a comparison with the previous successful run when available. The browser asks for notification permission on the first test; when allowed, it sends a notification after each test completes.
-- **History:** Each result, including failures, is saved in browser local storage and linked to its API. Open an API’s **History** or **All history** to review runs. **Clear all history** removes results without deleting APIs.
+- **Test settings:** Choose a preset or set request count, concurrency, and maximum requests per second. Settings are saved automatically and shown as badges above the API groups.
+- **Runs:** Tests execute one at a time in a queue. Use **Stop test** to cancel the active run; queued tests continue. The active API shows an indeterminate progress indicator because oha reports progress only when a run completes. Results include run configuration, latency percentiles, and a comparison with the previous successful run when available. The browser asks for notification permission on the first test; when allowed, it sends a notification after a test completes only while the app is not focused.
+- **History:** Each result, including failures, is saved in browser local storage and linked to its API. Select an API to browse and open its runs, or use **All history** to review every result. **Clear all history** removes results without deleting APIs.
 
 API definitions, shared cookies, test settings, and run history are stored in the browser’s local storage for this browser profile.
 

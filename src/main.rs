@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     http::{
         HeaderMap, StatusCode,
-        header::{CONTENT_TYPE, HOST, ORIGIN},
+        header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN},
     },
     response::{Html, IntoResponse},
     routing::{get, post},
@@ -15,12 +15,16 @@ use std::{
     sync::Arc,
     time::Duration,
 };
-use tokio::{process::Command, sync::Semaphore};
+use tokio::{
+    process::Command,
+    sync::{Mutex, Semaphore, oneshot},
+};
 
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 const ADDR: &str = "127.0.0.1:56603";
+const STOPPED_MESSAGE: &str = "Test stopped by user";
 
 #[derive(Deserialize)]
 struct Run {
@@ -67,6 +71,56 @@ async fn favicon(h: HeaderMap) -> impl IntoResponse {
     (
         [(CONTENT_TYPE, "image/svg+xml")],
         include_str!("assets/oha-icon.svg"),
+    )
+        .into_response()
+}
+
+async fn manifest(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [
+            (CONTENT_TYPE, "application/manifest+json; charset=utf-8"),
+            (CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("assets/manifest.webmanifest"),
+    )
+        .into_response()
+}
+
+async fn service_worker(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [
+            (CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("assets/service-worker.js"),
+    )
+        .into_response()
+}
+
+async fn icon_192(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/png")],
+        &include_bytes!("assets/oha-icon-192.png")[..],
+    )
+        .into_response()
+}
+
+async fn icon_512(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/png")],
+        &include_bytes!("assets/oha-icon-512.png")[..],
     )
         .into_response()
 }
@@ -226,7 +280,7 @@ fn cookie_value(cookies: &str) -> Result<Option<String>, String> {
     Ok((!pairs.is_empty()).then(|| pairs.join("; ")))
 }
 
-async fn oha(r: Run) -> Result<Value, String> {
+async fn oha(r: Run, cancel: oneshot::Receiver<()>) -> Result<Value, String> {
     if !(r.url.starts_with("http://") || r.url.starts_with("https://")) {
         return Err("URL must start with http:// or https://".into());
     }
@@ -261,41 +315,88 @@ async fn oha(r: Run) -> Result<Value, String> {
     }
     cmd.arg("--").arg(&r.url).kill_on_drop(true);
 
-    let out = tokio::time::timeout(Duration::from_secs(300), cmd.output())
-        .await
-        .map_err(|_| "Test took over 5 minutes and was stopped".to_string())?
-        .map_err(|e| format!("Could not start oha: {e}"))?;
+    let out = tokio::select! {
+        output = tokio::time::timeout(Duration::from_secs(300), cmd.output()) => {
+            output
+                .map_err(|_| "Test took over 5 minutes and was stopped".to_string())?
+                .map_err(|error| format!("Could not start oha: {error}"))?
+        }
+        _ = cancel => return Err(STOPPED_MESSAGE.to_string()),
+    };
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).into_owned());
     }
     serde_json::from_slice(&out.stdout).map_err(|e| format!("Bad output from oha: {e}"))
 }
 
+async fn cancel_run(
+    headers: HeaderMap,
+    active_test: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+) -> impl IntoResponse {
+    if !local(&headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let Some(cancel) = active_test.lock().await.take() else {
+        return (StatusCode::CONFLICT, "No test is running").into_response();
+    };
+    if cancel.send(()).is_ok() {
+        (StatusCode::OK, "Stopping test").into_response()
+    } else {
+        (StatusCode::CONFLICT, "No test is running").into_response()
+    }
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     // One test at a time, so runs don't skew each other.
     let gate = Arc::new(Semaphore::new(1));
+    let active_test: Arc<Mutex<Option<oneshot::Sender<()>>>> = Arc::new(Mutex::new(None));
+    let cancel_state = Arc::clone(&active_test);
+    let run_state = Arc::clone(&active_test);
+    let run_gate = Arc::clone(&gate);
     let app = Router::new()
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
+        .route("/manifest.webmanifest", get(manifest))
+        .route("/service-worker.js", get(service_worker))
+        .route("/icons/oha-icon-192.png", get(icon_192))
+        .route("/icons/oha-icon-512.png", get(icon_512))
         .route("/healthz", get(health))
         .route("/install-application", post(install_application))
         .route(
+            "/cancel",
+            post(move |headers: HeaderMap| {
+                let active_test = Arc::clone(&cancel_state);
+                async move { cancel_run(headers, active_test).await }
+            }),
+        )
+        .route(
             "/run",
-            post(move |h: HeaderMap, Json(r): Json<Run>| async move {
-                if !local(&h) {
-                    return (StatusCode::FORBIDDEN, "Forbidden".to_string()).into_response();
-                }
-                let Ok(_permit) = gate.try_acquire() else {
-                    return (
-                        StatusCode::CONFLICT,
-                        "A test is already running".to_string(),
-                    )
-                        .into_response();
-                };
-                match oha(r).await {
-                    Ok(v) => Json(v).into_response(),
-                    Err(e) => (StatusCode::BAD_REQUEST, e).into_response(),
+            post(move |headers: HeaderMap, Json(run): Json<Run>| {
+                let active_test = Arc::clone(&run_state);
+                let gate = Arc::clone(&run_gate);
+                async move {
+                    if !local(&headers) {
+                        return (StatusCode::FORBIDDEN, "Forbidden".to_string()).into_response();
+                    }
+                    let Ok(_permit) = gate.try_acquire() else {
+                        return (
+                            StatusCode::CONFLICT,
+                            "A test is already running".to_string(),
+                        )
+                            .into_response();
+                    };
+                    let (cancel_sender, cancel_receiver) = oneshot::channel();
+                    *active_test.lock().await = Some(cancel_sender);
+                    let result = oha(run, cancel_receiver).await;
+                    active_test.lock().await.take();
+                    match result {
+                        Ok(value) => Json(value).into_response(),
+                        Err(error) if error == STOPPED_MESSAGE => {
+                            (StatusCode::CONFLICT, error).into_response()
+                        }
+                        Err(error) => (StatusCode::BAD_REQUEST, error).into_response(),
+                    }
                 }
             }),
         );
@@ -306,11 +407,72 @@ async fn main() -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Run, cookie_value, same_origin_local};
-    use axum::http::{
-        HeaderMap, HeaderValue,
-        header::{HOST, ORIGIN},
+    use super::{
+        Run, cancel_run, cookie_value, icon_192, icon_512, manifest, same_origin_local,
+        service_worker,
     };
+    use axum::http::{
+        HeaderMap, HeaderValue, StatusCode,
+        header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN},
+    };
+    use axum::response::IntoResponse;
+    use std::sync::Arc;
+    use tokio::sync::{Mutex, oneshot};
+
+    #[tokio::test]
+    async fn local_cancel_request_signals_the_active_test_once() {
+        let (sender, receiver) = oneshot::channel();
+        let active_test = Arc::new(Mutex::new(Some(sender)));
+        let mut headers = HeaderMap::new();
+        headers.insert(HOST, HeaderValue::from_static("127.0.0.1:56603"));
+
+        let response = cancel_run(headers.clone(), Arc::clone(&active_test))
+            .await
+            .into_response();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(receiver.await.is_ok());
+
+        let response = cancel_run(headers, active_test).await.into_response();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+    }
+
+    #[tokio::test]
+    async fn pwa_assets_are_served_with_expected_types_only_to_local_hosts() {
+        let mut headers = HeaderMap::new();
+        headers.insert(HOST, HeaderValue::from_static("127.0.0.1:56603"));
+
+        let manifest = manifest(headers.clone()).await.into_response();
+        assert_eq!(manifest.status(), StatusCode::OK);
+        assert_eq!(
+            manifest.headers().get(CONTENT_TYPE).unwrap(),
+            "application/manifest+json; charset=utf-8"
+        );
+        let worker = service_worker(headers.clone()).await.into_response();
+        assert_eq!(worker.status(), StatusCode::OK);
+        assert_eq!(
+            worker.headers().get(CONTENT_TYPE).unwrap(),
+            "text/javascript; charset=utf-8"
+        );
+        assert_eq!(worker.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        for (response, size) in [
+            (icon_192(headers.clone()).await.into_response(), 192),
+            (icon_512(headers.clone()).await.into_response(), 512),
+        ] {
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers().get(CONTENT_TYPE).unwrap(), "image/png");
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            assert_eq!(u32::from_be_bytes(bytes[16..20].try_into().unwrap()), size);
+            assert_eq!(u32::from_be_bytes(bytes[20..24].try_into().unwrap()), size);
+        }
+
+        headers.insert(HOST, HeaderValue::from_static("example.test"));
+        assert_eq!(
+            service_worker(headers).await.into_response().status(),
+            StatusCode::FORBIDDEN
+        );
+    }
 
     #[test]
     fn applications_install_requires_a_same_origin_local_request() {
