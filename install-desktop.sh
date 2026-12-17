@@ -59,19 +59,8 @@ StartupNotify=true
 EOF
 chmod 755 "$application_entry"
 
-if command -v xdg-user-dir >/dev/null 2>&1; then
-    desktop_dir="$(xdg-user-dir DESKTOP)"
-else
-    desktop_dir="$HOME/Desktop"
-fi
-if [[ -z "$desktop_dir" ]]; then
-    desktop_dir="$HOME/Desktop"
-fi
-mkdir -p "$desktop_dir"
-install -m 755 "$application_entry" "$desktop_dir/Oha GUI.desktop"
-
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$applications_dir" >/dev/null 2>&1 || true
 fi
 
-printf 'Installed Oha GUI to %s and %s\n' "$application_entry" "$desktop_dir/Oha GUI.desktop"
+printf 'Added Oha GUI to applications at %s\n' "$application_entry"

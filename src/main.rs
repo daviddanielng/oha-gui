@@ -78,34 +78,34 @@ async fn health(h: HeaderMap) -> impl IntoResponse {
     (StatusCode::OK, "oha-gui").into_response()
 }
 
-async fn install_desktop(h: HeaderMap) -> impl IntoResponse {
+async fn install_application(h: HeaderMap) -> impl IntoResponse {
     if !same_origin_local(&h) {
         return (StatusCode::FORBIDDEN, "Forbidden").into_response();
     }
-    match tokio::task::spawn_blocking(install_desktop_files).await {
+    match tokio::task::spawn_blocking(install_application_files).await {
         Ok(Ok(message)) => (StatusCode::OK, message).into_response(),
         Ok(Err(message)) => (StatusCode::INTERNAL_SERVER_ERROR, message).into_response(),
         Err(error) => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Could not install the desktop launcher: {error}"),
+            format!("Could not add Oha GUI to applications: {error}"),
         )
             .into_response(),
     }
 }
 
-fn install_desktop_files() -> Result<String, String> {
+fn install_application_files() -> Result<String, String> {
     #[cfg(not(target_os = "linux"))]
     {
-        Err("Adding Oha GUI to the desktop is supported on Linux only.".into())
+        Err("Adding Oha GUI to applications is supported on Linux only.".into())
     }
     #[cfg(target_os = "linux")]
     {
-        install_desktop_linux()
+        install_application_linux()
     }
 }
 
 #[cfg(target_os = "linux")]
-fn install_desktop_linux() -> Result<String, String> {
+fn install_application_linux() -> Result<String, String> {
     let home = env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or_else(|| "The HOME directory is not available.".to_string())?;
@@ -170,35 +170,13 @@ fn install_desktop_linux() -> Result<String, String> {
         .map_err(|error| format!("Could not write {}: {error}", application_entry.display()))?;
     set_mode(&application_entry, 0o755)?;
 
-    let desktop_dir = desktop_directory(&home);
-    fs::create_dir_all(&desktop_dir)
-        .map_err(|error| format!("Could not create {}: {error}", desktop_dir.display()))?;
-    let desktop_entry = desktop_dir.join("Oha GUI.desktop");
-    fs::copy(&application_entry, &desktop_entry)
-        .map_err(|error| format!("Could not write {}: {error}", desktop_entry.display()))?;
-    set_mode(&desktop_entry, 0o755)?;
-
     let _ = std::process::Command::new("update-desktop-database")
         .arg(&applications_dir)
         .status();
     Ok(format!(
-        "Oha GUI was added to the applications menu and {}.",
-        desktop_dir.display()
+        "Oha GUI was added to the applications menu at {}.",
+        application_entry.display()
     ))
-}
-
-#[cfg(target_os = "linux")]
-fn desktop_directory(home: &Path) -> PathBuf {
-    std::process::Command::new("xdg-user-dir")
-        .arg("DESKTOP")
-        .output()
-        .ok()
-        .filter(|output| output.status.success())
-        .and_then(|output| {
-            let path = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
-            path.is_absolute().then_some(path)
-        })
-        .unwrap_or_else(|| home.join("Desktop"))
 }
 
 #[cfg(target_os = "linux")]
@@ -301,7 +279,7 @@ async fn main() -> std::io::Result<()> {
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
         .route("/healthz", get(health))
-        .route("/install-desktop", post(install_desktop))
+        .route("/install-application", post(install_application))
         .route(
             "/run",
             post(move |h: HeaderMap, Json(r): Json<Run>| async move {
@@ -335,7 +313,7 @@ mod tests {
     };
 
     #[test]
-    fn desktop_install_requires_a_same_origin_local_request() {
+    fn applications_install_requires_a_same_origin_local_request() {
         let mut headers = HeaderMap::new();
         headers.insert(HOST, HeaderValue::from_static("127.0.0.1:56603"));
         headers.insert(ORIGIN, HeaderValue::from_static("http://127.0.0.1:56603"));

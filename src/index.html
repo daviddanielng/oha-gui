@@ -186,10 +186,14 @@
             background: var(--teal-soft);
             color: var(--teal-strong);
         }
-        #addToDesktop {
+        #addToApplications {
             border-color: var(--teal-strong);
             background: var(--teal-soft);
             color: var(--teal-strong);
+        }
+        #openCookies {
+            background: var(--muted);
+            color: var(--foreground);
         }
         #clearHistory {
             border-color: transparent;
@@ -600,13 +604,632 @@
             color: var(--destructive);
             white-space: pre-wrap;
         }
+        body {
+            max-width: 1440px;
+            padding: 28px clamp(16px, 3.5vw, 48px) 48px;
+        }
+        .app-header {
+            align-items: center;
+            margin-bottom: 22px;
+            padding-bottom: 20px;
+        }
+        .brand img {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+        .brand h1 {
+            font-size: 1.35rem;
+            letter-spacing: -0.045em;
+        }
+        .brand p {
+            color: var(--muted-foreground);
+            font-size: 0.82rem;
+        }
+        .top-actions {
+            gap: 7px;
+        }
+        .top-actions button,
+        .api-actions button {
+            min-height: 38px;
+            padding: 8px 12px;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        .workspace-overview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 24px;
+            padding: 18px 20px;
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) * 1.5);
+            background: var(--card);
+        }
+        .workspace-intro .eyebrow,
+        .summary-label {
+            margin: 0 0 4px;
+            color: var(--muted-foreground);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+        }
+        .workspace-intro h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            letter-spacing: -0.025em;
+        }
+        .workspace-intro > p:last-child {
+            margin: 4px 0 0;
+            color: var(--muted-foreground);
+            font-size: 0.88rem;
+        }
+        .settings-summary {
+            display: grid;
+            width: auto;
+            min-width: min(390px, 42%);
+            gap: 4px;
+            margin: 0;
+            padding: 0 0 0 18px;
+            border: 0;
+            border-left: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
+        }
+        .settings-summary p {
+            margin: 0;
+            color: var(--foreground);
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .api-browser {
+            grid-template-columns: minmax(185px, 230px) minmax(0, 1fr);
+            gap: 18px;
+        }
+        .group-nav {
+            gap: 5px;
+            padding: 14px 10px 10px;
+        }
+        .group-nav::before {
+            margin: 0 9px 5px;
+            color: var(--muted-foreground);
+            content: "API GROUPS";
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+        }
+        .group-button {
+            min-height: 40px;
+            padding: 8px 10px;
+            border-color: transparent;
+            font-size: 0.88rem;
+        }
+        .group-button[aria-pressed="true"] {
+            border-color: transparent;
+        }
+        .api-results {
+            min-height: 300px;
+            margin: 0;
+            padding: 20px;
+            border-radius: calc(var(--radius) * 1.5);
+        }
+        .api-results-heading {
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .api-results-heading h2 {
+            margin: 0;
+            font-size: 1.08rem;
+        }
+        .api-results-heading .row {
+            justify-content: flex-end;
+            gap: 14px;
+        }
+        #selectedGroupCount {
+            color: var(--muted-foreground);
+            font-size: 0.84rem;
+        }
+        .sort-control {
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .sort-control select {
+            padding: 6px 28px 6px 9px;
+            font-size: 0.84rem;
+        }
+        #list {
+            display: grid;
+            gap: 8px;
+        }
+        .api {
+            grid-template-columns: minmax(0, 1fr) max-content;
+            gap: 16px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card);
+        }
+        .api:hover {
+            border-color: var(--primary);
+            background: var(--card);
+        }
+        .api-info {
+            display: grid;
+            min-width: 0;
+            align-content: center;
+            justify-items: start;
+            gap: 5px;
+        }
+        .api-title {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 9px;
+        }
+        .api-title strong {
+            overflow-wrap: anywhere;
+            font-size: 0.95rem;
+        }
+        .method-badge {
+            flex: 0 0 auto;
+            padding: 3px 7px;
+            border-radius: 5px;
+            background: var(--muted);
+            color: var(--foreground);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.045em;
+        }
+        .method-get {
+            background: var(--teal-soft);
+            color: var(--teal-strong);
+        }
+        .method-post {
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+        }
+        .method-put,
+        .method-patch {
+            color: var(--chart-4);
+        }
+        .method-delete {
+            background: var(--danger-soft);
+            color: var(--danger-strong);
+        }
+        .api-url {
+            max-width: 100%;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+        }
+        .api-group-badge,
+        .api-detail {
+            display: inline-flex;
+            align-items: center;
+            min-height: 20px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--muted);
+            color: var(--muted-foreground);
+            font-size: 0.7rem;
+        }
+        .api-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .api-actions button {
+            min-height: 34px;
+            padding: 6px 9px;
+            font-size: 0.78rem;
+        }
+        .api-actions .go {
+            min-width: 92px;
+        }
+        .api-actions .running {
+            min-width: 116px;
+            justify-content: center;
+        }
+        .empty-state {
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            padding: 52px 20px;
+            text-align: center;
+        }
+        .empty-mark {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            place-items: center;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--muted);
+            color: var(--primary-strong);
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+        .empty-state h3,
+        .empty-state p {
+            margin: 0;
+        }
+        .empty-state h3 {
+            font-size: 1rem;
+        }
+        .empty-state p {
+            max-width: 400px;
+            margin-bottom: 8px;
+            color: var(--muted-foreground);
+            font-size: 0.87rem;
+        }
+        dialog {
+            width: min(780px, calc(100vw - 28px));
+            max-height: min(88vh, 900px);
+            max-height: min(88dvh, 900px);
+            padding: 22px;
+            border-radius: calc(var(--radius) * 1.5);
+        }
+        #resultDialog {
+            width: min(940px, calc(100vw - 28px));
+        }
+        dialog::backdrop {
+            background: rgb(16 21 34 / 0.55);
+        }
+        .dialog-header {
+            margin: -2px 0 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .dialog-header h2 {
+            font-size: 1.12rem;
+        }
+        .dialog-description {
+            margin: -6px 0 18px;
+            color: var(--muted-foreground);
+            font-size: 0.9rem;
+        }
+        .dialog-actions {
+            position: sticky;
+            bottom: -22px;
+            display: flex;
+            justify-content: flex-end;
+            margin: 20px -22px -22px;
+            padding: 14px 22px;
+            border-top: 1px solid var(--border);
+            background: var(--card);
+        }
+        .dialog-actions #save,
+        .dialog-actions #saveCookies {
+            min-width: 130px;
+            border-color: var(--primary);
+            background: var(--primary);
+            color: var(--primary-foreground);
+            font-weight: 700;
+        }
+        .api-fields {
+            gap: 16px;
+        }
+        .api-field {
+            gap: 7px;
+            color: var(--foreground);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        input,
+        select,
+        textarea {
+            border-radius: 8px;
+        }
+        .api-field input,
+        .api-field select,
+        .api-field textarea,
+        .settings-field input {
+            min-height: 40px;
+            padding: 9px 11px;
+            border-color: var(--border);
+            background: var(--background);
+        }
+        .api-field textarea {
+            min-height: 76px;
+        }
+        .importer {
+            margin-bottom: 20px;
+            background: var(--background);
+        }
+        .importer summary {
+            padding: 12px 14px;
+            color: var(--foreground);
+            font-size: 0.85rem;
+        }
+        .importer-content {
+            padding: 0 14px 14px;
+        }
+        .importer-content input {
+            width: 100%;
+            font-size: 0.84rem;
+        }
+        .settings-section + .settings-section {
+            margin-top: 22px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        .settings-section-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .settings-section-heading h3 {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+        .settings-section-heading span {
+            color: var(--muted-foreground);
+            font-size: 0.78rem;
+        }
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+        }
+        .preset-grid button {
+            min-height: 40px;
+            background: var(--muted);
+            font-size: 0.83rem;
+            font-weight: 600;
+        }
+        .settings-fields {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .settings-field {
+            display: grid;
+            min-width: 0;
+            gap: 6px;
+            color: var(--foreground);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .settings-field input {
+            width: 100%;
+        }
+        .settings-field small {
+            color: var(--muted-foreground);
+            font-size: 0.72rem;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+        .history-entry {
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card);
+        }
+        .history-entry + .history-entry {
+            margin-top: 8px;
+        }
+        .history-entry:hover {
+            background: var(--muted);
+        }
+        .history-entry strong {
+            font-size: 0.88rem;
+        }
+        .history-entry small {
+            margin-top: 2px;
+            font-size: 0.77rem;
+        }
+        .history-entry > div {
+            min-width: 0;
+        }
+        .history-status {
+            display: inline-flex;
+            width: fit-content;
+            margin-top: 6px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+        .history-completed {
+            background: var(--teal-soft);
+            color: var(--teal-strong);
+        }
+        .history-failed {
+            background: var(--danger-soft);
+            color: var(--danger-strong);
+        }
+        .history-back {
+            margin-bottom: 16px;
+            border-color: transparent;
+            background: var(--muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .queue-status {
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--teal-soft);
+            font-weight: 600;
+        }
+        button:hover:not(:disabled) {
+            border-color: var(--primary-strong);
+        }
+        button.go:hover:not(:disabled),
+        #openAddApi:hover:not(:disabled),
+        #openSettings:hover:not(:disabled) {
+            border-color: var(--primary-strong);
+            background: var(--primary-strong);
+            color: var(--card);
+            opacity: 1;
+        }
+        #addToApplications:hover:not(:disabled),
+        #allHistory:hover:not(:disabled) {
+            border-color: var(--teal-strong);
+            background: var(--teal-strong);
+            color: var(--card);
+        }
+        #clearHistory:hover:not(:disabled) {
+            border-color: var(--danger-strong);
+            background: var(--danger-strong);
+            color: var(--card);
+        }
+        .stats {
+            gap: 9px;
+        }
+        .result-section-title {
+            margin: 4px 0 10px;
+            font-size: 0.96rem;
+        }
+        .stats > div {
+            border-radius: 10px;
+            font-size: 0.78rem;
+        }
+        .stats b {
+            margin-bottom: 3px;
+            font-size: 1.45rem;
+        }
+        .run-config,
+        .comparison {
+            border-radius: 10px;
+        }
+        .run-config {
+            background: var(--background);
+        }
+        .comparison {
+            background: var(--card);
+        }
+        .bar {
+            grid-template-columns: 58px minmax(40px, 1fr) 84px;
+            gap: 10px;
+            margin: 7px 0;
+            font-size: 0.84rem;
+        }
+        .bar i {
+            height: 9px;
+            border-radius: 99px;
+        }
+        @media (max-width: 920px) {
+            .app-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .top-actions {
+                justify-content: flex-start;
+            }
+            .api-browser {
+                grid-template-columns: minmax(160px, 190px) minmax(0, 1fr);
+            }
+            .api {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .api-actions {
+                justify-content: flex-start;
+            }
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 18px 12px 32px;
+            }
+            .top-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                width: 100%;
+            }
+            .top-actions button {
+                width: 100%;
+            }
+            .workspace-overview {
+                align-items: stretch;
+                flex-direction: column;
+                gap: 14px;
+                padding: 16px;
+            }
+            .settings-summary {
+                min-width: 0;
+                padding: 12px 0 0;
+                border-top: 1px solid var(--border);
+                border-left: 0;
+            }
+            .api-browser {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 12px;
+            }
+            .group-nav {
+                padding: 10px;
+            }
+            .group-nav::before {
+                display: none;
+            }
+            .api-results {
+                padding: 14px;
+            }
+            .api-results-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .api-results-heading .row {
+                justify-content: space-between;
+                width: 100%;
+            }
+            .api-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                width: 100%;
+            }
+            .api-actions button {
+                width: 100%;
+            }
+            dialog {
+                padding: 16px;
+            }
+            .dialog-actions {
+                bottom: -16px;
+                margin: 18px -16px -16px;
+                padding: 12px 16px;
+            }
+            .settings-fields {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .settings-field small {
+                display: none;
+            }
+            .settings-section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .history-entry {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .history-entry button {
+                width: 100%;
+            }
+            .bar {
+                grid-template-columns: 42px minmax(20px, 1fr) 68px;
+                gap: 6px;
+                font-size: 0.75rem;
+            }
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
     </style>
     <header class="app-header">
         <div class="brand">
             <img src="/favicon.svg" alt="" />
             <div>
                 <h1>Oha GUI</h1>
-                <p>HTTP load testing</p>
+                <p>Local HTTP load testing</p>
             </div>
         </div>
         <nav class="top-actions" aria-label="Main actions">
@@ -614,10 +1237,21 @@
             <button id="allHistory">All history (0)</button>
             <button id="clearHistory" disabled>Clear all history</button>
             <button id="openSettings" type="button">Settings</button>
-            <button id="addToDesktop" type="button">Add to desktop</button>
+            <button id="openCookies" type="button">Cookies</button>
+            <button id="addToApplications" type="button">Add to applications</button>
         </nav>
     </header>
-    <p id="settingsSummary" class="settings-summary" aria-live="polite"></p>
+    <div class="workspace-overview">
+        <div class="workspace-intro">
+            <p class="eyebrow">YOUR WORKSPACE</p>
+            <h2>API load tests</h2>
+            <p>Organize endpoints, run tests, and review performance over time.</p>
+        </div>
+        <div class="settings-summary">
+            <span class="summary-label">ACTIVE TEST CONFIGURATION</span>
+            <p id="settingsSummary" aria-live="polite"></p>
+        </div>
+    </div>
     <div class="api-browser">
         <nav id="groupNav" class="group-nav" aria-label="API groups"></nav>
         <section class="api-results">
@@ -677,14 +1311,6 @@
                 <input id="apiGroup" placeholder="e.g. Users" />
             </label>
             <label class="api-field full">
-                Cookies (optional; one name=value per line)
-                <textarea
-                    id="cookies"
-                    rows="2"
-                    placeholder="session=abc&#10;theme=dark"
-                ></textarea>
-            </label>
-            <label class="api-field full">
                 Headers (optional; one per line)
                 <textarea
                     id="headers"
@@ -697,24 +1323,71 @@
                 <textarea id="body" rows="3"></textarea>
             </label>
         </div>
-        <p><button id="save" type="button">Save API</button></p>
+        <div class="dialog-actions">
+            <button id="save" type="button">Save API</button>
+        </div>
+    </dialog>
+    <dialog id="cookiesDialog" aria-labelledby="cookiesTitle">
+        <div class="dialog-header">
+            <h2 id="cookiesTitle">Shared cookies</h2>
+            <button id="closeCookies" type="button">Close</button>
+        </div>
+        <p class="dialog-description">
+            Shared cookies are sent with every API test. Older API-specific
+            cookie values are no longer sent; enter any you still need here.
+            Only use cookies that should be shared across all saved APIs.
+        </p>
+        <label class="api-field">
+            Cookie pairs (one name=value per line)
+            <textarea
+                id="globalCookies"
+                rows="6"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="session=abc&#10;theme=dark"
+            ></textarea>
+        </label>
+        <div class="dialog-actions">
+            <button id="saveCookies" type="button">Save cookies</button>
+        </div>
     </dialog>
     <dialog id="settingsDialog" aria-labelledby="settingsTitle">
         <div class="dialog-header">
             <h2 id="settingsTitle">Test settings</h2>
             <button id="closeSettings" type="button">Close</button>
         </div>
-        <div class="row" id="presets"></div>
-        <div class="row" style="margin-top: 12px">
-            <label
-                >Requests <input id="requests" type="number" min="1" max="10000"
-            /></label>
-            <label
-                >Concurrency <input id="concurrency" type="number" min="1" max="100"
-            /></label>
-            <label
-                >Max req/s <input id="rate" type="number" min="1" max="500"
-            /></label>
+        <p class="dialog-description">
+            Choose a preset or tune the limits for each queued test.
+        </p>
+        <div class="settings-section">
+            <div class="settings-section-heading">
+                <h3>Quick presets</h3>
+                <span>Choose a starting point</span>
+            </div>
+            <div class="preset-grid" id="presets"></div>
+        </div>
+        <div class="settings-section">
+            <div class="settings-section-heading">
+                <h3>Custom configuration</h3>
+                <span>Values are saved automatically</span>
+            </div>
+            <div class="settings-fields">
+                <label class="settings-field">
+                    <span>Requests</span>
+                    <input id="requests" type="number" min="1" max="10000" />
+                    <small>Total number of requests in each test.</small>
+                </label>
+                <label class="settings-field">
+                    <span>Concurrency</span>
+                    <input id="concurrency" type="number" min="1" max="100" />
+                    <small>Maximum requests running at once.</small>
+                </label>
+                <label class="settings-field">
+                    <span>Max requests per second</span>
+                    <input id="rate" type="number" min="1" max="500" />
+                    <small>Caps the request rate during a test.</small>
+                </label>
+            </div>
         </div>
     </dialog>
     <dialog id="resultDialog" aria-labelledby="dialogTitle">
@@ -754,12 +1427,16 @@
         if (migratedApis) store("apis", apis);
         const savedHistory = load("history", []);
         let history = Array.isArray(savedHistory) ? savedHistory : [];
+        const savedCookies = load("globalCookies", "");
+        let globalCookies =
+            typeof savedCookies === "string" ? savedCookies : "";
         const testQueue = [];
         let runningTest = null;
         let processingQueue = false;
         let selectedGroup = null;
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
+        const cookiesDialog = $("cookiesDialog");
         const settingsDialog = $("settingsDialog");
         const dialog = $("resultDialog");
         const keys = ["requests", "concurrency", "rate"];
@@ -775,6 +1452,16 @@
             store("settings", v);
             renderSettingsSummary();
         };
+        const updateCookiesButton = () => {
+            const count = globalCookies
+                .split(/\r?\n/)
+                .filter((cookie) => cookie.trim()).length;
+            $("openCookies").textContent = count
+                ? `Cookies (${count})`
+                : "Cookies";
+        };
+        $("globalCookies").value = globalCookies;
+        updateCookiesButton();
         [
             ["Smoke", 10, 1, 2],
             ["Light", 100, 5, 10],
@@ -856,22 +1543,25 @@
                 `${visibleApis.length} ${visibleApis.length === 1 ? "API" : "APIs"}`;
             $("list").replaceChildren(
                 ...visibleApis.map(({ a, i }) => {
-                    const row = el("div", null, "row api"),
-                        info = el("div", null, "grow");
-                    const cookieCount = (a.cookies || "")
-                        .split(/\r?\n/)
-                        .filter((cookie) => cookie.trim()).length;
-                    info.append(
+                    const row = el("article", null, "api"),
+                        info = el("div", null, "api-info"),
+                        title = el("div", null, "api-title"),
+                        actions = el("div", null, "api-actions"),
+                        methodTone =
+                            {
+                                GET: "get",
+                                POST: "post",
+                                PUT: "put",
+                                PATCH: "patch",
+                                DELETE: "delete",
+                            }[a.method] || "other";
+                    title.append(
+                        el("span", a.method, `method-badge method-${methodTone}`),
                         el("strong", a.name),
-                        el("small", a.method + " " + a.url),
                     );
-                    if (cookieCount)
-                        info.append(
-                            el(
-                                "small",
-                                `${cookieCount} cookie${cookieCount === 1 ? "" : "s"} configured`,
-                            ),
-                        );
+                    info.append(title, el("small", a.url, "api-url"));
+                    if (a.group)
+                        info.append(el("span", a.group, "api-group-badge"));
                     const queuedIndex = testQueue.findIndex(
                         (job) => job.api.id === a.id,
                     );
@@ -901,12 +1591,26 @@
                         store("apis", apis);
                         render();
                     };
-                    row.append(info, run, historyButton, edit, del);
+                    actions.append(run, historyButton, edit, del);
+                    row.append(info, actions);
                     return row;
                 }),
             );
-            if (!apis.length)
-                $("list").append(el("p", "No saved APIs yet. Add one above."));
+            if (!apis.length) {
+                const empty = el("div", null, "empty-state"),
+                    add = el("button", "Add your first API", "go");
+                add.onclick = () => openApiDialog();
+                empty.append(
+                    el("span", "+", "empty-mark"),
+                    el("h3", "No APIs saved yet"),
+                    el(
+                        "p",
+                        "Add an endpoint manually or import an OpenAPI file to get started.",
+                    ),
+                    add,
+                );
+                $("list").append(empty);
+            }
         }
         $("sortByMethod").onchange = render;
         function openApiDialog(api = null) {
@@ -919,35 +1623,45 @@
             $("method").value = api?.method ?? "GET";
             $("url").value = api?.url ?? "";
             $("headers").value = api?.headers ?? "";
-            $("cookies").value = api?.cookies ?? "";
             $("body").value = api?.body ?? "";
             $("apiGroup").value = api?.group ?? "";
             addApiDialog.showModal();
         }
         $("openAddApi").onclick = () => openApiDialog();
         $("closeAddApi").onclick = () => addApiDialog.close();
+        $("openCookies").onclick = () => {
+            $("globalCookies").value = globalCookies;
+            cookiesDialog.showModal();
+        };
+        $("closeCookies").onclick = () => cookiesDialog.close();
+        $("saveCookies").onclick = () => {
+            globalCookies = $("globalCookies").value;
+            store("globalCookies", globalCookies);
+            updateCookiesButton();
+            cookiesDialog.close();
+        };
         $("openSettings").onclick = () => settingsDialog.showModal();
         $("closeSettings").onclick = () => settingsDialog.close();
-        $("addToDesktop").onclick = async () => {
-            const button = $("addToDesktop");
+        $("addToApplications").onclick = async () => {
+            const button = $("addToApplications");
             button.disabled = true;
-            button.textContent = "Adding to desktop…";
+            button.textContent = "Adding to applications…";
             try {
-                const response = await fetch("/install-desktop", {
+                const response = await fetch("/install-application", {
                     method: "POST",
                 });
                 const message = await response.text();
                 if (!response.ok)
                     throw new Error(message || `Request failed (${response.status})`);
-                showDialog("Desktop launcher", el("p", message));
+                showDialog("Applications launcher", el("p", message));
             } catch (error) {
                 showDialog(
-                    "Could not add to desktop",
+                    "Could not add to applications",
                     el("p", error.message, "err"),
                 );
             } finally {
                 button.disabled = false;
-                button.textContent = "Add to desktop";
+                button.textContent = "Add to applications";
             }
         };
         $("save").onclick = () => {
@@ -957,7 +1671,6 @@
                     "method",
                     "url",
                     "headers",
-                    "cookies",
                     "body",
                     "apiGroup",
                 ].map((k) => [k, $(k).value.trim()]),
@@ -986,7 +1699,7 @@
                 apis = updated;
             }
             editingApiId = null;
-            ["name", "url", "headers", "cookies", "body", "apiGroup"].forEach(
+            ["name", "url", "headers", "body", "apiGroup"].forEach(
                 (key) => ($(key).value = ""),
             );
             $("method").value = "GET";
@@ -1175,7 +1888,7 @@
             panel.append(scroll);
             return panel;
         }
-        function renderResult(name, d, record, previous) {
+        function renderResult(d, record, previous) {
             const s = d.summary,
                 codes = Object.entries(d.statusCodeDistribution || {}),
                 errs = Object.entries(d.errorDistribution || {});
@@ -1197,8 +1910,8 @@
             });
             const result = el("div");
             result.append(
-                el("h2", "Result for " + name),
                 configurationPanel(record),
+                el("h3", "Performance overview", "result-section-title"),
                 stats,
             );
             const comparison = comparisonPanel(d, previous);
@@ -1260,9 +1973,15 @@
                                 "small",
                                 `${new Date(record.createdAt).toLocaleString()} · ${record.url}`,
                             ),
-                            el("small", record.error ? "Failed" : "Completed"),
+                            el(
+                                "span",
+                                record.error ? "Failed" : "Completed",
+                                record.error
+                                    ? "history-status history-failed"
+                                    : "history-status history-completed",
+                            ),
                         );
-                        const open = el("button", "Open result");
+                        const open = el("button", "View result");
                         open.onclick = () =>
                             showHistoryRecord(record, title, records);
                         item.append(info, open);
@@ -1273,7 +1992,7 @@
         }
         function showHistoryRecord(record, listTitle, records) {
             const content = el("div");
-            const back = el("button", "Back to history");
+            const back = el("button", "← Back to history", "history-back");
             back.onclick = () => showHistory(listTitle, records);
             content.append(back);
             if (record.error) {
@@ -1281,7 +2000,6 @@
             } else {
                 content.append(
                     renderResult(
-                        record.apiName,
                         record.result,
                         record,
                         previousRunFor(record),
@@ -1294,7 +2012,11 @@
             );
         }
         function queueTest(api) {
-            testQueue.push({ api: { ...api }, settings: current() });
+            testQueue.push({
+                api: { ...api },
+                settings: current(),
+                cookies: globalCookies,
+            });
             render();
             return processTestQueue();
         }
@@ -1324,7 +2046,7 @@
                         headersCount: (api.headers || "")
                             .split(/\r?\n/)
                             .filter((header) => header.trim()).length,
-                        cookiesCount: (api.cookies || "")
+                        cookiesCount: (job.cookies || "")
                             .split(/\r?\n/)
                             .filter((cookie) => cookie.trim()).length,
                         hasBody: Boolean(api.body),
@@ -1336,12 +2058,15 @@
                     const res = await fetch("/run", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ ...api, ...job.settings }),
+                        body: JSON.stringify({
+                            ...api,
+                            ...job.settings,
+                            cookies: job.cookies,
+                        }),
                     });
                     if (!res.ok) throw new Error(await res.text());
                     record.result = await res.json();
                     content = renderResult(
-                        api.name,
                         record.result,
                         record,
                         previousRunFor(record),
