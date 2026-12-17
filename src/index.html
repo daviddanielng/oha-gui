@@ -1686,6 +1686,15 @@
             font-size: 0.72rem;
             font-weight: 600;
         }
+        #stopRunningTest {
+            padding: 4px 8px;
+            border-color: var(--danger-soft);
+            border-radius: 4px;
+            background: var(--danger-soft);
+            color: var(--danger-strong);
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
         .sort-control {
             display: inline-flex;
             align-items: center;
@@ -2248,6 +2257,7 @@
         </div>
         <nav class="top-actions" aria-label="Main actions">
             <button id="allHistory">All history (0)</button>
+            <button id="stopRunningTest" type="button" hidden>Stop test</button>
             <button id="openCookies" type="button">Cookies</button>
             <button id="openSettings" type="button">Settings</button>
             <button id="installPwa" type="button" hidden>Install app</button>
@@ -2529,7 +2539,7 @@
                     fragment.slice("oha-gui?".length),
                 );
                 return {
-                    group: params.get("group"),
+                    group: params.get("group") || null,
                     apiId: params.get("api"),
                 };
             }
@@ -2542,6 +2552,7 @@
         const selectionHash = (group, apiId) => {
             const params = new URLSearchParams();
             if (group !== null) params.set("group", group);
+            else if (apiId) params.set("group", "");
             if (apiId) params.set("api", apiId);
             const query = params.toString();
             return query ? `#oha-gui?${query}` : "";
@@ -2550,6 +2561,10 @@
         let selectedGroup = initialSelection.group;
         let selectedApiId =
             initialSelection.apiId ?? load("selectedApiId", null);
+        if (!window.location.hash && selectedApiId) {
+            const lastApi = apis.find((api) => api.id === selectedApiId);
+            if (lastApi) selectedGroup = lastApi.group || "Other";
+        }
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
         const cookiesDialog = $("cookiesDialog");
@@ -2717,6 +2732,11 @@
             ]
                 .filter(Boolean)
                 .join(" · ");
+            $("stopRunningTest").hidden = !runningTest;
+            $("stopRunningTest").disabled = Boolean(runningTest?.stopping);
+            $("stopRunningTest").textContent = runningTest?.stopping
+                ? "Stopping…"
+                : "Stop test";
             const groups = new Map();
             apis.forEach((a, i) => {
                 const group = a.group || "Other";
@@ -2890,6 +2910,15 @@
                 block: "center",
             });
             return true;
+        }
+        function scrollToSelectedGroup() {
+            $("groupNav")
+                .querySelector('.group-button[aria-pressed="true"]')
+                ?.scrollIntoView({
+                    behavior: "auto",
+                    block: "nearest",
+                    inline: "nearest",
+                });
         }
         window.addEventListener("hashchange", () => {
             const selection = selectionFromHash();
@@ -3204,6 +3233,14 @@
                 configurationPanel(record),
                 el("h3", "Performance overview", "result-section-title"),
                 stats,
+                bars(
+                    "Latency percentiles",
+                    ["p50", "p75", "p90", "p95", "p99"].map((p) => [
+                        p,
+                        d.latencyPercentiles?.[p],
+                    ]),
+                    ms,
+                ),
             );
             const comparison = comparisonPanel(d, previous);
             if (comparison) result.append(comparison);
@@ -3212,14 +3249,6 @@
                     "p",
                     "Each percentile is the latency at or below which that share of requests finished. p50 is the median; p90 means 90% finished within that time, while the slowest 10% took longer.",
                     "result-help",
-                ),
-                bars(
-                    "Latency percentiles",
-                    ["p50", "p75", "p90", "p95", "p99"].map((p) => [
-                        p,
-                        d.latencyPercentiles?.[p],
-                    ]),
-                    ms,
                 ),
                 bars("Status codes", codes, String),
             );
@@ -3429,6 +3458,7 @@
                 };
                 let content;
                 let persistenceError = null;
+                let cancelled = false;
                 try {
                     const res = await fetch("/run", {
                         method: "POST",
@@ -3439,34 +3469,48 @@
                             cookies: job.cookies,
                         }),
                     });
-                    if (!res.ok) throw new Error(await res.text());
-                    record.result = await res.json();
-                    content = renderResult(
-                        record.result,
-                        record,
-                        previousRunFor(record),
-                    );
+                    if (!res.ok) {
+                        const message = await res.text();
+                        if (
+                            res.status === 409 &&
+                            message === "Test stopped by user"
+                        ) {
+                            cancelled = true;
+                        } else {
+                            throw new Error(message);
+                        }
+                    }
+                    if (!cancelled) {
+                        record.result = await res.json();
+                        content = renderResult(
+                            record.result,
+                            record,
+                            previousRunFor(record),
+                        );
+                    }
                 } catch (e) {
                     record.error = e.message;
                     content = el("p", e.message, "err");
                 }
-                history.unshift(record);
-                try {
-                    store("history", history);
-                } catch (e) {
-                    persistenceError = e.message;
+                if (!cancelled) {
+                    history.unshift(record);
+                    try {
+                        store("history", history);
+                    } catch (e) {
+                        persistenceError = e.message;
+                    }
+                    notifyTestCompletion(record, job.notificationPermission);
+                    if (persistenceError)
+                        content.prepend(
+                            el(
+                                "p",
+                                "Could not save this run to history: " +
+                                    persistenceError,
+                                "err",
+                            ),
+                        );
+                    lastCompleted = { record, content };
                 }
-                notifyTestCompletion(record, job.notificationPermission);
-                if (persistenceError)
-                    content.prepend(
-                        el(
-                            "p",
-                            "Could not save this run to history: " +
-                                persistenceError,
-                            "err",
-                        ),
-                    );
-                lastCompleted = { record, content };
                 runningTest = null;
                 render();
             }
@@ -3481,6 +3525,26 @@
                 );
             }
         }
+        $("stopRunningTest").onclick = async () => {
+            const job = runningTest;
+            if (!job || job.stopping) return;
+            job.stopping = true;
+            render();
+            try {
+                const response = await fetch("/cancel", { method: "POST" });
+                if (!response.ok)
+                    throw new Error(await response.text());
+            } catch (error) {
+                if (runningTest === job) {
+                    job.stopping = false;
+                    render();
+                    showDialog(
+                        "Could not stop test",
+                        el("p", error.message, "err"),
+                    );
+                }
+            }
+        };
         $("closeDialog").onclick = () => dialog.close();
         $("allHistory").onclick = () => showHistory("All test history", history);
         $("clearHistory").onclick = () => {
@@ -3649,6 +3713,7 @@
         };
         render();
         requestAnimationFrame(() => {
+            scrollToSelectedGroup();
             if (!scrollToSelectedApi() && selectedGroup !== null)
                 scrollToGroupResults();
         });
