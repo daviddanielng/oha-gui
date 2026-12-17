@@ -55,7 +55,7 @@ The installer adds or overwrites the launcher in `$XDG_DATA_HOME/applications` (
 
 ## Using the app
 
-- **APIs:** Add or edit endpoints manually, or import an OpenAPI 3.x / Swagger 2.0 JSON or YAML file. Importing replaces all saved APIs. Imported endpoints are grouped by their first tag; untagged and manually added endpoints go under **Other**. Select an API to see its run history and edit or delete it.
+- **APIs:** Add or edit endpoints manually, or import an OpenAPI 3.x / Swagger 2.0 JSON or YAML file. Importing replaces all saved APIs. Imported endpoints are grouped by their first tag; untagged and manually added endpoints go under **Other**. Group selection is reflected in the URL so reloads keep the same group. Select an API to see its run history and edit or delete it.
 - **Cookies:** Set shared `name=value` pairs in the header’s **Cookies** dialog. They are sent with every API test, so only use cookies appropriate for all saved endpoints. Previously saved API-specific cookie values are no longer used; add any needed values to the shared setting.
 - **Test settings:** Choose a preset or set request count, concurrency, and maximum requests per second. Settings are saved automatically and shown as badges above the API groups.
 - **Runs:** Tests execute one at a time in a queue. The active API shows an indeterminate progress indicator because oha reports progress only when a run completes. Results include run configuration, latency percentiles, and a comparison with the previous successful run when available. The browser asks for notification permission on the first test; when allowed, it sends a notification after a test completes only while the app is not focused.

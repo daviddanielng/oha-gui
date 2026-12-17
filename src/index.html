@@ -1665,6 +1665,9 @@
             font-weight: 600;
             letter-spacing: -0.02em;
         }
+        #selectedGroupTitle {
+            scroll-margin-top: 130px;
+        }
         #selectedGroupCount {
             color: var(--muted-foreground);
             font: 500 0.75rem/1.4 var(--font-mono);
@@ -2196,6 +2199,9 @@
                 align-items: flex-start;
                 flex-direction: column;
             }
+            #selectedGroupTitle {
+                scroll-margin-top: 16px;
+            }
             .api {
                 align-items: stretch;
                 flex-direction: column;
@@ -2510,13 +2516,35 @@
         let runningTest = null;
         let processingQueue = false;
         let notificationPermissionPending = null;
-        let selectedGroup = null;
+        const groupFromHash = () => {
+            const fragment = window.location.hash.slice(1);
+            if (!fragment) return null;
+            try {
+                return decodeURIComponent(fragment);
+            } catch {
+                return null;
+            }
+        };
+        let selectedGroup = groupFromHash();
         let selectedApiId = null;
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
         const cookiesDialog = $("cookiesDialog");
         const settingsDialog = $("settingsDialog");
         const dialog = $("resultDialog");
+        document.querySelectorAll("dialog").forEach((modal) => {
+            modal.addEventListener("click", (event) => {
+                if (event.target !== modal) return;
+                const bounds = modal.getBoundingClientRect();
+                if (
+                    event.clientX < bounds.left ||
+                    event.clientX > bounds.right ||
+                    event.clientY < bounds.top ||
+                    event.clientY > bounds.bottom
+                )
+                    modal.close();
+            });
+        });
         const keys = ["requests", "concurrency", "rate"];
         const current = () =>
             Object.fromEntries(keys.map((k) => [k, Number($(k).value) || 1]));
@@ -2672,8 +2700,14 @@
                 if (!groups.has(group)) groups.set(group, []);
                 groups.get(group).push({ a, i });
             });
-            if (selectedGroup !== null && !groups.has(selectedGroup))
+            if (selectedGroup !== null && !groups.has(selectedGroup)) {
                 selectedGroup = null;
+                window.history.replaceState(
+                    null,
+                    "",
+                    window.location.pathname + window.location.search,
+                );
+            }
             const allApis = Array.from(groups.values()).flat();
             if (!apis.some((api) => api.id === selectedApiId))
                 selectedApiId = apis[0]?.id ?? null;
@@ -2707,8 +2741,15 @@
                         el("span", String(count), "group-count"),
                     );
                     button.onclick = () => {
-                        selectedGroup = group;
-                        render();
+                        const nextHash =
+                            group === null ? "" : `#${encodeURIComponent(group)}`;
+                        if (window.location.hash === nextHash) {
+                            selectedGroup = group;
+                            render();
+                            scrollToGroupResults();
+                        } else {
+                            window.location.hash = nextHash;
+                        }
                     };
                     return button;
                 }),
@@ -2792,6 +2833,20 @@
             }
         }
         $("sortByMethod").onchange = render;
+        function scrollToGroupResults() {
+            $("selectedGroupTitle").scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "auto"
+                    : "smooth",
+                block: "start",
+            });
+        }
+        window.addEventListener("hashchange", () => {
+            selectedGroup = groupFromHash();
+            render();
+            scrollToGroupResults();
+        });
         function openApiDialog(api = null) {
             editingApiId = api?.id ?? null;
             $("openApiImporter").hidden = Boolean(api);
@@ -3540,6 +3595,8 @@
             }
         };
         render();
+        if (selectedGroup !== null)
+            requestAnimationFrame(scrollToGroupResults);
         if ("serviceWorker" in navigator && window.isSecureContext) {
             navigator.serviceWorker
                 .register("/service-worker.js")
