@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     http::{
         HeaderMap, StatusCode,
-        header::{CONTENT_TYPE, HOST, ORIGIN},
+        header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN},
     },
     response::{Html, IntoResponse},
     routing::{get, post},
@@ -67,6 +67,56 @@ async fn favicon(h: HeaderMap) -> impl IntoResponse {
     (
         [(CONTENT_TYPE, "image/svg+xml")],
         include_str!("assets/oha-icon.svg"),
+    )
+        .into_response()
+}
+
+async fn manifest(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [
+            (CONTENT_TYPE, "application/manifest+json; charset=utf-8"),
+            (CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("assets/manifest.webmanifest"),
+    )
+        .into_response()
+}
+
+async fn service_worker(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [
+            (CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("assets/service-worker.js"),
+    )
+        .into_response()
+}
+
+async fn icon_192(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/png")],
+        &include_bytes!("assets/oha-icon-192.png")[..],
+    )
+        .into_response()
+}
+
+async fn icon_512(h: HeaderMap) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/png")],
+        &include_bytes!("assets/oha-icon-512.png")[..],
     )
         .into_response()
 }
@@ -278,6 +328,10 @@ async fn main() -> std::io::Result<()> {
     let app = Router::new()
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
+        .route("/manifest.webmanifest", get(manifest))
+        .route("/service-worker.js", get(service_worker))
+        .route("/icons/oha-icon-192.png", get(icon_192))
+        .route("/icons/oha-icon-512.png", get(icon_512))
         .route("/healthz", get(health))
         .route("/install-application", post(install_application))
         .route(
@@ -306,11 +360,52 @@ async fn main() -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Run, cookie_value, same_origin_local};
-    use axum::http::{
-        HeaderMap, HeaderValue,
-        header::{HOST, ORIGIN},
+    use super::{
+        Run, cookie_value, icon_192, icon_512, manifest, same_origin_local, service_worker,
     };
+    use axum::http::{
+        HeaderMap, HeaderValue, StatusCode,
+        header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN},
+    };
+    use axum::response::IntoResponse;
+
+    #[tokio::test]
+    async fn pwa_assets_are_served_with_expected_types_only_to_local_hosts() {
+        let mut headers = HeaderMap::new();
+        headers.insert(HOST, HeaderValue::from_static("127.0.0.1:56603"));
+
+        let manifest = manifest(headers.clone()).await.into_response();
+        assert_eq!(manifest.status(), StatusCode::OK);
+        assert_eq!(
+            manifest.headers().get(CONTENT_TYPE).unwrap(),
+            "application/manifest+json; charset=utf-8"
+        );
+        let worker = service_worker(headers.clone()).await.into_response();
+        assert_eq!(worker.status(), StatusCode::OK);
+        assert_eq!(
+            worker.headers().get(CONTENT_TYPE).unwrap(),
+            "text/javascript; charset=utf-8"
+        );
+        assert_eq!(worker.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        for (response, size) in [
+            (icon_192(headers.clone()).await.into_response(), 192),
+            (icon_512(headers.clone()).await.into_response(), 512),
+        ] {
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers().get(CONTENT_TYPE).unwrap(), "image/png");
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            assert_eq!(u32::from_be_bytes(bytes[16..20].try_into().unwrap()), size);
+            assert_eq!(u32::from_be_bytes(bytes[20..24].try_into().unwrap()), size);
+        }
+
+        headers.insert(HOST, HeaderValue::from_static("example.test"));
+        assert_eq!(
+            service_worker(headers).await.into_response().status(),
+            StatusCode::FORBIDDEN
+        );
+    }
 
     #[test]
     fn applications_install_requires_a_same_origin_local_request() {

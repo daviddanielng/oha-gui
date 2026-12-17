@@ -38,9 +38,16 @@ app_is_running() {
         grep --fixed-strings --line-regexp --quiet "oha-gui"
 }
 
-open_browser() {
+open_browser_app() {
+    local browser
+    for browser in google-chrome-stable google-chrome chromium chromium-browser microsoft-edge brave-browser; do
+        if command -v "$browser" >/dev/null 2>&1; then
+            nohup "$browser" --app="$URL" >/dev/null 2>&1 </dev/null &
+            return 0
+        fi
+    done
     if ! command -v xdg-open >/dev/null 2>&1; then
-        show_error "Could not open Oha GUI: xdg-open is not installed."
+        show_error "Could not open Oha GUI: install Chromium/Chrome for app mode or install xdg-open."
         return 1
     fi
     if ! xdg-open "$URL" >/dev/null 2>&1; then
@@ -50,7 +57,7 @@ open_browser() {
 }
 
 if app_is_running; then
-    open_browser
+    open_browser_app
     exit $?
 fi
 
@@ -68,7 +75,7 @@ nohup "$APP_HOME/oha-gui" >>"$LOG_FILE" 2>&1 </dev/null &
 server_pid=$!
 for ((attempt = 0; attempt < 50; attempt++)); do
     if app_is_running; then
-        open_browser
+        open_browser_app
         exit $?
     fi
     if ! kill -0 "$server_pid" 2>/dev/null; then

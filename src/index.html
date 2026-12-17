@@ -3,7 +3,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Oha GUI — API Load Tests</title>
+    <meta name="theme-color" content="#101522" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/oha-icon-192.png" />
     <style>
         :root {
             color-scheme: light;
@@ -190,6 +195,11 @@
             border-color: var(--teal-strong);
             background: var(--teal-soft);
             color: var(--teal-strong);
+        }
+        #installPwa {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary-strong);
         }
         #openCookies {
             background: var(--muted);
@@ -814,6 +824,9 @@
             background: var(--muted);
             color: var(--muted-foreground);
             font-size: 0.7rem;
+        }
+        .api-history-badge {
+            color: var(--chart-3);
         }
         .api-actions {
             display: flex;
@@ -1447,6 +1460,89 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
         }
+        .sidebar-config {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 22px;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface-low);
+        }
+        .sidebar-config-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .sidebar-config-heading h2 {
+            margin: 0;
+            color: var(--muted-foreground);
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .sidebar-config-heading button {
+            padding: 3px 5px;
+            border-color: transparent;
+            background: transparent;
+            color: var(--chart-3);
+            font-size: 0.7rem;
+        }
+        .sidebar-config-badges {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+        }
+        .config-pill {
+            display: flex;
+            min-width: 0;
+            min-height: 30px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            padding: 5px 6px;
+            border-color: var(--border);
+            border-radius: 4px;
+            background: var(--surface-high);
+            text-align: left;
+        }
+        .config-pill:last-child {
+            grid-column: 1 / -1;
+        }
+        .config-pill span {
+            overflow: hidden;
+            color: var(--muted-foreground);
+            font-size: 0.65rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .config-pill strong {
+            color: var(--foreground);
+            font: 500 0.72rem/1.4 var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+        .config-pill:hover:not(:disabled) {
+            border-color: var(--chart-3);
+            background: var(--surface-highest);
+        }
+        .sidebar-target {
+            display: grid;
+            min-width: 0;
+            gap: 3px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        .sidebar-target span {
+            color: var(--muted-foreground);
+            font-size: 0.67rem;
+        }
+        .sidebar-target code {
+            overflow-wrap: anywhere;
+            color: var(--chart-3);
+            font: 500 0.68rem/1.4 var(--font-mono);
+        }
         .group-nav {
             position: static;
             display: flex;
@@ -1623,11 +1719,29 @@
         }
         .api-info {
             display: flex;
+            width: auto;
             min-width: 0;
             flex: 1 1 auto;
             flex-direction: column;
             align-items: flex-start;
             gap: 7px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--foreground);
+            text-align: left;
+        }
+        button.api-info:hover:not(:disabled) {
+            background: transparent;
+        }
+        .api-selected {
+            border-color: var(--chart-3);
+            background: var(--surface-low);
+        }
+        .api.api-selected,
+        .api.api-selected:hover {
+            border-color: var(--chart-3);
+            background: var(--surface-high);
         }
         .api-title {
             display: flex;
@@ -1674,7 +1788,8 @@
             font: 400 0.76rem/1.45 var(--font-mono);
         }
         .api-group-badge,
-        .api-detail {
+        .api-detail,
+        .api-history-badge {
             display: inline-flex;
             min-height: 21px;
             align-items: center;
@@ -1694,6 +1809,7 @@
             gap: 6px;
         }
         .api-actions button {
+            width: auto;
             min-height: 34px;
             padding: 6px 10px;
             border-color: var(--border);
@@ -1728,15 +1844,6 @@
             border-color: var(--border);
             background: var(--surface-high);
             color: var(--chart-3);
-        }
-        .api-actions button:last-child {
-            border-color: transparent;
-            background: transparent;
-            color: var(--danger-strong);
-        }
-        .api-actions button:last-child:hover:not(:disabled) {
-            border-color: var(--danger-soft);
-            background: var(--danger-soft);
         }
         .run-progress {
             width: 38px;
@@ -1791,6 +1898,8 @@
             border-bottom: 1px solid var(--border);
         }
         .inspector-heading h2 {
+            min-width: 0;
+            overflow-wrap: anywhere;
             margin: 0;
             color: var(--muted-foreground);
             font-size: 0.68rem;
@@ -1805,52 +1914,80 @@
             color: var(--chart-3);
             font-size: 0.72rem;
         }
-        .inspector-values {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+        .selected-api-details {
+            display: grid;
+            gap: 14px;
         }
-        .config-pill {
-            display: flex;
-            width: 100%;
-            min-height: 40px;
+        .selected-api-summary {
+            display: grid;
+            gap: 9px;
+        }
+        .selected-api-summary .api-title {
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 8px 10px;
-            border-color: var(--border);
-            border-radius: 4px;
-            background: var(--muted);
-            text-align: left;
         }
-        .config-pill span {
-            color: var(--muted-foreground);
-            font-size: 0.77rem;
+        .selected-api-summary .api-url {
+            margin: 0;
         }
-        .config-pill strong {
-            color: var(--foreground);
-            font: 500 0.8rem/1.4 var(--font-mono);
-            font-variant-numeric: tabular-nums;
+        .selected-api-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
         }
-        .config-pill:hover:not(:disabled) {
-            border-color: var(--chart-3);
-            background: var(--surface-high);
+        .selected-api-actions button {
+            min-width: 0;
         }
-        .inspector-footer {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            padding-top: 12px;
+        .selected-api-actions button:last-child {
+            border-color: var(--danger-soft);
+            background: var(--danger-soft);
+            color: var(--danger-strong);
+        }
+        .selected-api-history {
+            display: grid;
+            gap: 4px;
+            margin: 0;
+            padding: 8px 0 0;
+            border: 0;
             border-top: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
         }
-        .inspector-footer span {
+        .selected-api-history h3 {
+            margin: 0;
             color: var(--muted-foreground);
-            font-size: 0.73rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
         }
-        .inspector-footer code {
-            overflow-wrap: anywhere;
-            color: var(--chart-3);
-            font: 500 0.73rem/1.4 var(--font-mono);
+        .selected-api-history-list {
+            display: grid;
+            gap: 2px;
+        }
+        .selected-history-entry {
+            display: grid;
+            gap: 3px;
+            padding: 5px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--surface-lowest);
+        }
+        .selected-history-entry strong {
+            font-size: 0.76rem;
+        }
+        .selected-history-entry small {
+            display: block;
+            margin-top: 1px;
+            color: var(--muted-foreground);
+            font-size: 0.68rem;
+        }
+        .selected-history-entry .history-status {
+            margin-top: 2px;
+        }
+        .selected-history-entry button {
+            width: 100%;
+            min-height: 28px;
+            padding: 4px 7px;
+            font-size: 0.72rem;
         }
         button {
             border-radius: 4px;
@@ -2004,10 +2141,6 @@
                 border-left: 0;
                 padding: 16px 24px 24px;
             }
-            .inspector-values {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
         }
         @media (max-width: 720px) {
             .app-header {
@@ -2071,7 +2204,7 @@
             }
             .api-actions {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
                 justify-content: stretch;
             }
             .api-actions button {
@@ -2081,9 +2214,6 @@
                 grid-column: 1;
                 padding: 14px;
                 border-top: 1px solid var(--border);
-            }
-            .inspector-values {
-                grid-template-columns: minmax(0, 1fr);
             }
             .dialog-actions {
                 bottom: -22px;
@@ -2109,6 +2239,7 @@
             <button id="allHistory">All history (0)</button>
             <button id="openCookies" type="button">Cookies</button>
             <button id="openSettings" type="button">Settings</button>
+            <button id="installPwa" type="button" hidden>Install app</button>
             <button id="addToApplications" type="button">Add to applications</button>
             <span class="command-divider" aria-hidden="true"></span>
             <button id="clearHistory" disabled>Clear all history</button>
@@ -2117,6 +2248,30 @@
     </header>
     <div class="workbench">
         <aside class="group-sidebar" aria-label="API groups">
+            <section class="sidebar-config" aria-label="Active test configuration">
+                <header class="sidebar-config-heading">
+                    <h2>Active test configuration</h2>
+                    <button id="inspectorSettings" type="button">Edit</button>
+                </header>
+                <div class="sidebar-config-badges">
+                    <button class="config-pill" type="button" aria-label="Edit request count">
+                        <span>Requests</span>
+                        <strong id="settingsRequests">100</strong>
+                    </button>
+                    <button class="config-pill" type="button" aria-label="Edit concurrency">
+                        <span>Concurrency</span>
+                        <strong id="settingsConcurrency">5</strong>
+                    </button>
+                    <button class="config-pill" type="button" aria-label="Edit maximum requests per second">
+                        <span>Max req/s</span>
+                        <strong id="settingsRate">10</strong>
+                    </button>
+                </div>
+                <div class="sidebar-target">
+                    <span>Target host</span>
+                    <code id="targetHost">Waiting for a test</code>
+                </div>
+            </section>
             <h2 class="sidebar-heading">API groups</h2>
             <nav id="groupNav" class="group-nav" aria-label="Endpoint groups"></nav>
         </aside>
@@ -2144,30 +2299,12 @@
                 <div id="list"></div>
             </section>
         </main>
-        <aside class="test-inspector" aria-label="Active test configuration">
+        <aside class="test-inspector" aria-label="Selected API details">
             <article class="inspector-card">
                 <header class="inspector-heading">
-                    <h2>Active test configuration</h2>
-                    <button id="inspectorSettings" type="button">Edit</button>
+                    <h2 id="selectedApiHeading">Select an API</h2>
                 </header>
-                <div class="inspector-values">
-                    <button class="config-pill" type="button" aria-label="Edit request count">
-                        <span>Requests</span>
-                        <strong id="settingsRequests">100</strong>
-                    </button>
-                    <button class="config-pill" type="button" aria-label="Edit concurrency">
-                        <span>Concurrency</span>
-                        <strong id="settingsConcurrency">5</strong>
-                    </button>
-                    <button class="config-pill" type="button" aria-label="Edit maximum requests per second">
-                        <span>Max req/s</span>
-                        <strong id="settingsRate">10</strong>
-                    </button>
-                </div>
-                <footer class="inspector-footer">
-                    <span>Target host</span>
-                    <code id="targetHost">Waiting for a test</code>
-                </footer>
+                <div id="selectedApiDetails" class="selected-api-details"></div>
             </article>
         </aside>
     </div>
@@ -2291,12 +2428,13 @@
         <div class="settings-section">
             <div class="settings-section-heading">
                 <h3>Completion notifications</h3>
-                <span>One notification per test</span>
+                <span>Only while the app is inactive</span>
             </div>
             <p class="notification-info">
                 Your browser will ask for notification permission the first
                 time you run a test. Tests continue even if notifications are
-                blocked.
+                blocked. Completion notifications are sent only while this
+                app is out of focus.
             </p>
         </div>
     </dialog>
@@ -2310,6 +2448,34 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
     <script>
         const $ = (id) => document.getElementById(id);
+        let deferredPwaInstallPrompt = null;
+        const installPwaButton = $("installPwa");
+        const runningAsInstalledApp = () =>
+            navigator.standalone === true ||
+            [
+                "standalone",
+                "fullscreen",
+                "minimal-ui",
+                "window-controls-overlay",
+            ].some(
+                (mode) =>
+                    window.matchMedia?.(`(display-mode: ${mode})`).matches ??
+                    false,
+            );
+        if (runningAsInstalledApp()) installPwaButton.hidden = true;
+        window.addEventListener("beforeinstallprompt", (event) => {
+            event.preventDefault();
+            if (runningAsInstalledApp()) {
+                installPwaButton.hidden = true;
+                return;
+            }
+            deferredPwaInstallPrompt = event;
+            installPwaButton.hidden = false;
+        });
+        window.addEventListener("appinstalled", () => {
+            deferredPwaInstallPrompt = null;
+            installPwaButton.hidden = true;
+        });
         const load = (k, d) => {
             try {
                 return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -2345,6 +2511,7 @@
         let processingQueue = false;
         let notificationPermissionPending = null;
         let selectedGroup = null;
+        let selectedApiId = null;
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
         const cookiesDialog = $("cookiesDialog");
@@ -2395,6 +2562,89 @@
                 }),
         );
 
+        function renderSelectedApi() {
+            const api = apis.find((entry) => entry.id === selectedApiId);
+            const content = $("selectedApiDetails");
+            if (!api) {
+                $("selectedApiHeading").textContent = "Select an API";
+                content.replaceChildren(
+                    el("p", "Choose an API to view its run history and details."),
+                );
+                return;
+            }
+
+            $("selectedApiHeading").textContent = api.name;
+            const summary = el("div", null, "selected-api-summary"),
+                title = el("div", null, "api-title"),
+                methodTone =
+                    {
+                        GET: "get",
+                        POST: "post",
+                        PUT: "put",
+                        PATCH: "patch",
+                        DELETE: "delete",
+                    }[api.method] || "other";
+            title.append(
+                el("span", api.method, `method-badge method-${methodTone}`),
+                el("span", api.group || "Other", "api-group-badge"),
+            );
+            summary.append(title, el("small", api.url, "api-url"));
+
+            const actions = el("div", null, "selected-api-actions"),
+                edit = el("button", "Edit API"),
+                del = el("button", "Delete API");
+            edit.onclick = () => openApiDialog(api);
+            del.onclick = () => {
+                apis = apis.filter((entry) => entry.id !== api.id);
+                store("apis", apis);
+                selectedApiId = null;
+                render();
+            };
+            actions.append(edit, del);
+
+            const records = history
+                    .filter((entry) => entry.apiId === api.id)
+                    .sort(
+                        (a, b) =>
+                            new Date(b.createdAt).getTime() -
+                            new Date(a.createdAt).getTime(),
+                    ),
+                historySection = el("section", null, "selected-api-history"),
+                historyList = el("div", null, "selected-api-history-list");
+            historySection.append(
+                el("h3", `Test history (${records.length})`),
+            );
+            if (!records.length) {
+                historyList.append(el("p", "No test runs for this API yet."));
+            } else {
+                records.forEach((record) => {
+                    const item = el("article", null, "selected-history-entry"),
+                        info = el("div"),
+                        open = el("button", "View result");
+                    info.append(
+                        el("strong", `${record.method} test`),
+                        el(
+                            "small",
+                            new Date(record.createdAt).toLocaleString(),
+                        ),
+                        el(
+                            "span",
+                            record.error ? "Failed" : "Completed",
+                            record.error
+                                ? "history-status history-failed"
+                                : "history-status history-completed",
+                        ),
+                    );
+                    open.onclick = () =>
+                        showHistoryRecord(record, `History for ${api.name}`, records);
+                    item.append(info, open);
+                    historyList.append(item);
+                });
+            }
+            historySection.append(historyList);
+            content.replaceChildren(summary, actions, historySection);
+        }
+
         function render() {
             $("allHistory").textContent = `All history (${history.length})`;
             $("clearHistory").disabled = history.length === 0;
@@ -2425,6 +2675,9 @@
             if (selectedGroup !== null && !groups.has(selectedGroup))
                 selectedGroup = null;
             const allApis = Array.from(groups.values()).flat();
+            if (!apis.some((api) => api.id === selectedApiId))
+                selectedApiId = apis[0]?.id ?? null;
+            renderSelectedApi();
             const visibleApis = (
                 selectedGroup === null ? allApis : groups.get(selectedGroup)
             ).slice();
@@ -2464,11 +2717,12 @@
             $("selectedGroupCount").textContent =
                 `${visibleApis.length} ${visibleApis.length === 1 ? "API" : "APIs"}`;
             $("list").replaceChildren(
-                ...visibleApis.map(({ a, i }) => {
+                ...visibleApis.map(({ a }) => {
                     const row = el("article", null, "api"),
-                        info = el("div", null, "api-info"),
+                        info = el("button", null, "api-info"),
                         title = el("div", null, "api-title"),
                         actions = el("div", null, "api-actions"),
+                        runs = history.filter((entry) => entry.apiId === a.id),
                         methodTone =
                             {
                                 GET: "get",
@@ -2477,6 +2731,14 @@
                                 PATCH: "patch",
                                 DELETE: "delete",
                             }[a.method] || "other";
+                    row.classList.toggle("api-selected", selectedApiId === a.id);
+                    info.type = "button";
+                    info.setAttribute("aria-pressed", String(selectedApiId === a.id));
+                    info.setAttribute("aria-label", `Select API ${a.name}`);
+                    info.onclick = () => {
+                        selectedApiId = a.id;
+                        render();
+                    };
                     title.append(
                         el("span", a.method, `method-badge method-${methodTone}`),
                         el("strong", a.name),
@@ -2484,6 +2746,13 @@
                     info.append(title, el("small", a.url, "api-url"));
                     if (a.group)
                         info.append(el("span", a.group, "api-group-badge"));
+                    info.append(
+                        el(
+                            "span",
+                            `${runs.length} ${runs.length === 1 ? "run" : "runs"}`,
+                            "api-history-badge",
+                        ),
+                    );
                     const queuedIndex = testQueue.findIndex(
                         (job) => job.api.id === a.id,
                     );
@@ -2501,19 +2770,7 @@
                         run = el("button", "Run test", "go");
                         run.onclick = () => queueTest(a);
                     }
-                    const runs = history.filter((entry) => entry.apiId === a.id);
-                    const historyButton = el("button", `History (${runs.length})`);
-                    historyButton.onclick = () =>
-                        showHistory(`History for ${a.name}`, runs);
-                    const edit = el("button", "Edit");
-                    edit.onclick = () => openApiDialog(a);
-                    const del = el("button", "Delete");
-                    del.onclick = () => {
-                        apis.splice(i, 1);
-                        store("apis", apis);
-                        render();
-                    };
-                    actions.append(run, historyButton, edit, del);
+                    actions.append(run);
                     row.append(info, actions);
                     return row;
                 }),
@@ -2878,6 +3135,24 @@
             $("dialogContent").replaceChildren(content);
             if (!dialog.open) dialog.showModal();
         }
+        installPwaButton.onclick = async () => {
+            const promptEvent = deferredPwaInstallPrompt;
+            if (!promptEvent) return;
+            deferredPwaInstallPrompt = null;
+            installPwaButton.disabled = true;
+            try {
+                await promptEvent.prompt();
+                await promptEvent.userChoice;
+            } catch (error) {
+                showDialog(
+                    "Could not install Oha GUI",
+                    el("p", error.message, "err"),
+                );
+            } finally {
+                installPwaButton.disabled = false;
+                installPwaButton.hidden = true;
+            }
+        };
         function showHistory(title, records) {
             const content = el("div");
             if (!records.length) {
@@ -2972,7 +3247,9 @@
                 .then((granted) => {
                     if (
                         granted !== "granted" ||
-                        typeof Notification === "undefined"
+                        typeof Notification === "undefined" ||
+                        (document.visibilityState === "visible" &&
+                            document.hasFocus())
                     )
                         return;
                     const failed = Boolean(record.error);
@@ -3263,5 +3540,12 @@
             }
         };
         render();
+        if ("serviceWorker" in navigator && window.isSecureContext) {
+            navigator.serviceWorker
+                .register("/service-worker.js")
+                .catch((error) =>
+                    console.error("Could not register the Oha GUI service worker:", error),
+                );
+        }
     </script>
 </html>
