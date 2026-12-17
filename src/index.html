@@ -481,10 +481,15 @@
             border-radius: var(--radius);
             background: var(--muted);
         }
-        .run-config h3,
-        .comparison h3 {
-            margin: 0 0 10px;
+        .run-config > summary,
+        .comparison > summary {
+            cursor: pointer;
             font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .run-config[open] > summary,
+        .comparison[open] > summary {
+            margin-bottom: 10px;
         }
         .run-config-grid {
             display: grid;
@@ -505,7 +510,7 @@
             font-size: 0.92rem;
         }
         .comparison-meta {
-            margin: -4px 0 10px;
+            margin: 0 0 10px;
             color: var(--muted-foreground);
             font-size: 0.85rem;
         }
@@ -2516,17 +2521,35 @@
         let runningTest = null;
         let processingQueue = false;
         let notificationPermissionPending = null;
-        const groupFromHash = () => {
+        const selectionFromHash = () => {
             const fragment = window.location.hash.slice(1);
-            if (!fragment) return null;
+            if (!fragment) return { group: null, apiId: null };
+            if (fragment.startsWith("oha-gui?")) {
+                const params = new URLSearchParams(
+                    fragment.slice("oha-gui?".length),
+                );
+                return {
+                    group: params.get("group"),
+                    apiId: params.get("api"),
+                };
+            }
             try {
-                return decodeURIComponent(fragment);
+                return { group: decodeURIComponent(fragment), apiId: null };
             } catch {
-                return null;
+                return { group: null, apiId: null };
             }
         };
-        let selectedGroup = groupFromHash();
-        let selectedApiId = load("selectedApiId", null);
+        const selectionHash = (group, apiId) => {
+            const params = new URLSearchParams();
+            if (group !== null) params.set("group", group);
+            if (apiId) params.set("api", apiId);
+            const query = params.toString();
+            return query ? `#oha-gui?${query}` : "";
+        };
+        const initialSelection = selectionFromHash();
+        let selectedGroup = initialSelection.group;
+        let selectedApiId =
+            initialSelection.apiId ?? load("selectedApiId", null);
         let editingApiId = null;
         const addApiDialog = $("addApiDialog");
         const cookiesDialog = $("cookiesDialog");
@@ -2716,6 +2739,13 @@
                     store("selectedApiId", selectedApiId);
                 }
             }
+            const nextHash = selectionHash(selectedGroup, selectedApiId);
+            if (window.location.hash !== nextHash)
+                window.history.replaceState(
+                    null,
+                    "",
+                    window.location.pathname + window.location.search + nextHash,
+                );
             renderSelectedApi();
             const visibleApis = (
                 selectedGroup === null ? allApis : groups.get(selectedGroup)
@@ -2746,8 +2776,7 @@
                         el("span", String(count), "group-count"),
                     );
                     button.onclick = () => {
-                        const nextHash =
-                            group === null ? "" : `#${encodeURIComponent(group)}`;
+                        const nextHash = selectionHash(group, selectedApiId);
                         if (window.location.hash === nextHash) {
                             selectedGroup = group;
                             render();
@@ -2784,7 +2813,9 @@
                     info.onclick = () => {
                         selectedApiId = a.id;
                         store("selectedApiId", selectedApiId);
-                        render();
+                        const nextHash = selectionHash(selectedGroup, selectedApiId);
+                        if (window.location.hash === nextHash) render();
+                        else window.location.hash = nextHash;
                     };
                     title.append(
                         el("span", a.method, `method-badge method-${methodTone}`),
@@ -2848,10 +2879,25 @@
                 block: "start",
             });
         }
+        function scrollToSelectedApi() {
+            const selectedApi = document.querySelector(".api-selected");
+            if (!selectedApi) return false;
+            selectedApi.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "auto"
+                    : "smooth",
+                block: "center",
+            });
+            return true;
+        }
         window.addEventListener("hashchange", () => {
-            selectedGroup = groupFromHash();
+            const selection = selectionFromHash();
+            const groupChanged = selection.group !== selectedGroup;
+            selectedGroup = selection.group;
+            if (selection.apiId !== null) selectedApiId = selection.apiId;
             render();
-            scrollToGroupResults();
+            if (groupChanged) scrollToGroupResults();
         });
         function openApiDialog(api = null) {
             editingApiId = api?.id ?? null;
@@ -2977,9 +3023,10 @@
         function configurationPanel(record) {
             const config = record.config || {},
                 settings = record.settings || {},
-                panel = el("div", null, "run-config"),
+                panel = el("details", null, "run-config"),
+                summary = el("summary", "Run configuration"),
                 grid = el("div", null, "run-config-grid");
-            panel.append(el("h3", "Run configuration"));
+            panel.append(summary, grid);
             const items = [
                 ["Method", config.method ?? record.method],
                 ["URL", config.url ?? record.url],
@@ -3013,7 +3060,6 @@
                 item.append(el("span", label), el("strong", String(value)));
                 grid.append(item);
             });
-            panel.append(grid);
             return panel;
         }
         function successRate(result) {
@@ -3074,8 +3120,9 @@
             );
             if (!metrics.length) return null;
 
-            const panel = el("div", null, "comparison");
-            panel.append(el("h3", "Compared with previous run"));
+            const panel = el("details", null, "comparison");
+            panel.open = true;
+            panel.append(el("summary", "Compared with previous run"));
             panel.append(
                 el(
                     "p",
@@ -3601,8 +3648,10 @@
             }
         };
         render();
-        if (selectedGroup !== null)
-            requestAnimationFrame(scrollToGroupResults);
+        requestAnimationFrame(() => {
+            if (!scrollToSelectedApi() && selectedGroup !== null)
+                scrollToGroupResults();
+        });
         if ("serviceWorker" in navigator && window.isSecureContext) {
             navigator.serviceWorker
                 .register("/service-worker.js")
