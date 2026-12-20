@@ -2326,12 +2326,12 @@
         <nav class="top-actions" aria-label="Main actions">
             <button id="allHistory">
                 <span class="action-icon action-icon-history" aria-hidden="true"></span>
-                History (0)
+                <span id="historyButtonLabel">History (0)</span>
             </button>
             <button id="stopRunningTest" type="button" hidden>Stop test</button>
             <button id="openCookies" type="button">
                 <span class="action-icon action-icon-cookies" aria-hidden="true"></span>
-                Cookies
+                <span id="cookiesButtonLabel">Cookies</span>
             </button>
             <button id="openSettings" type="button">
                 <span class="action-icon action-icon-settings" aria-hidden="true"></span>
@@ -2665,7 +2665,7 @@
             const count = globalCookies
                 .split(/\r?\n/)
                 .filter((cookie) => cookie.trim()).length;
-            $("openCookies").textContent = count
+            $("cookiesButtonLabel").textContent = count
                 ? `Cookies (${count})`
                 : "Cookies";
         };
@@ -2776,7 +2776,7 @@
         }
 
         function render() {
-            $("allHistory").textContent = `History (${history.length})`;
+            $("historyButtonLabel").textContent = `History (${history.length})`;
             $("clearHistory").disabled = history.length === 0;
             const queuedCount = testQueue.length;
             $("queueStatus").hidden = !runningTest && queuedCount === 0;
