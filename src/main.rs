@@ -100,6 +100,17 @@ async fn favicon(h: HeaderMap) -> impl IntoResponse {
         .into_response()
 }
 
+async fn svg_icon(h: HeaderMap, icon: &'static str) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/svg+xml"), (CACHE_CONTROL, "no-cache")],
+        icon,
+    )
+        .into_response()
+}
+
 async fn manifest(h: HeaderMap) -> impl IntoResponse {
     if !local(&h) {
         return StatusCode::FORBIDDEN.into_response();
@@ -387,6 +398,18 @@ async fn main() -> std::io::Result<()> {
     let app = Router::new()
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
+        .route(
+            "/icons/history.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/history.svg"))),
+        )
+        .route(
+            "/icons/cookie.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/cookie.svg"))),
+        )
+        .route(
+            "/icons/settings.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/settings.svg"))),
+        )
         .route("/manifest.webmanifest", get(manifest))
         .route("/service-worker.js", get(service_worker))
         .route("/icons/oha-icon-192.png", get(icon_192))
@@ -439,7 +462,7 @@ async fn main() -> std::io::Result<()> {
 mod tests {
     use super::{
         Run, cancel_run, cookie_value, icon_192, icon_512, index_html, manifest, same_origin_local,
-        service_worker,
+        service_worker, svg_icon,
     };
     use axum::http::{
         HeaderMap, HeaderValue, StatusCode,
@@ -484,6 +507,19 @@ mod tests {
             "text/javascript; charset=utf-8"
         );
         assert_eq!(worker.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        for svg in [
+            include_str!("assets/icons/history.svg"),
+            include_str!("assets/icons/cookie.svg"),
+            include_str!("assets/icons/settings.svg"),
+        ] {
+            let response = svg_icon(headers.clone(), svg).await.into_response();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers().get(CONTENT_TYPE).unwrap(),
+                "image/svg+xml"
+            );
+            assert_eq!(response.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        }
         for (response, size) in [
             (icon_192(headers.clone()).await.into_response(), 192),
             (icon_512(headers.clone()).await.into_response(), 512),

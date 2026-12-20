@@ -1460,13 +1460,34 @@
             color: var(--foreground);
         }
         .top-actions button::before {
+            display: inline-flex;
+            width: 1rem;
+            height: 1rem;
+            flex: 0 0 1rem;
+            align-items: center;
+            justify-content: center;
             font-size: 1rem;
             font-weight: 500;
             line-height: 1;
         }
-        #allHistory::before { content: "↻"; }
-        #openCookies::before { content: "◉"; }
-        #openSettings::before { content: "⚙︎"; }
+        .action-icon {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            background: currentColor;
+        }
+        .action-icon-history {
+            -webkit-mask: url("/icons/history.svg") center / contain no-repeat;
+            mask: url("/icons/history.svg") center / contain no-repeat;
+        }
+        .action-icon-cookies {
+            -webkit-mask: url("/icons/cookie.svg") center / contain no-repeat;
+            mask: url("/icons/cookie.svg") center / contain no-repeat;
+        }
+        .action-icon-settings {
+            -webkit-mask: url("/icons/settings.svg") center / contain no-repeat;
+            mask: url("/icons/settings.svg") center / contain no-repeat;
+        }
         #addToApplications::before { content: "▣"; }
         #clearHistory::before { content: "×"; font-size: 1.15rem; }
         #openAddApi::before { content: "+"; font-size: 1.25rem; }
@@ -2303,10 +2324,19 @@
             </div>
         </div>
         <nav class="top-actions" aria-label="Main actions">
-            <button id="allHistory">History (0)</button>
+            <button id="allHistory">
+                <span class="action-icon action-icon-history" aria-hidden="true"></span>
+                History (0)
+            </button>
             <button id="stopRunningTest" type="button" hidden>Stop test</button>
-            <button id="openCookies" type="button">Cookies</button>
-            <button id="openSettings" type="button">Settings</button>
+            <button id="openCookies" type="button">
+                <span class="action-icon action-icon-cookies" aria-hidden="true"></span>
+                Cookies
+            </button>
+            <button id="openSettings" type="button">
+                <span class="action-icon action-icon-settings" aria-hidden="true"></span>
+                Settings
+            </button>
             <button
                 id="addToApplications"
                 type="button"
