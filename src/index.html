@@ -85,6 +85,7 @@
         }
         .brand {
             display: flex;
+            flex: 0 0 auto;
             min-width: 0;
             align-items: center;
             gap: 12px;
@@ -108,9 +109,16 @@
         }
         .top-actions {
             display: flex;
-            flex-wrap: wrap;
+            flex: 1 1 auto;
+            min-width: 0;
+            flex-wrap: nowrap;
             justify-content: flex-end;
             gap: 8px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .top-actions::-webkit-scrollbar {
+            display: none;
         }
         .settings-summary {
             width: fit-content;
@@ -195,11 +203,6 @@
             border-color: var(--teal-strong);
             background: var(--teal-soft);
             color: var(--teal-strong);
-        }
-        #installPwa {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-            color: var(--primary-strong);
         }
         #openCookies {
             background: var(--muted);
@@ -1408,10 +1411,15 @@
         }
         .top-actions {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
             justify-content: flex-end;
             gap: 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .top-actions::-webkit-scrollbar {
+            display: none;
         }
         .top-actions button {
             display: inline-flex;
@@ -1427,6 +1435,9 @@
             font-size: 0.8rem;
             font-weight: 500;
             white-space: nowrap;
+        }
+        .top-actions button[hidden] {
+            display: none;
         }
         .top-actions button:hover:not(:disabled) {
             border-color: transparent;
@@ -1527,62 +1538,39 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
         }
-        .sidebar-config {
+        .active-config {
             display: grid;
-            gap: 10px;
-            margin-bottom: 22px;
-            padding: 11px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-low);
-        }
-        .sidebar-config-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            justify-items: end;
             gap: 6px;
         }
-        .sidebar-config-heading h2 {
-            margin: 0;
+        .active-config-label {
             color: var(--muted-foreground);
-            font-size: 0.65rem;
+            font-size: 0.66rem;
             font-weight: 600;
             letter-spacing: 0.06em;
             text-transform: uppercase;
         }
-        .sidebar-config-heading button {
-            padding: 3px 5px;
-            border-color: transparent;
-            background: transparent;
-            color: var(--chart-3);
-            font-size: 0.7rem;
-        }
-        .sidebar-config-badges {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 5px;
+        .active-config-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
         }
         .config-pill {
             display: flex;
             min-width: 0;
             min-height: 30px;
             align-items: center;
-            justify-content: space-between;
-            gap: 5px;
-            padding: 5px 6px;
+            justify-content: center;
+            gap: 7px;
+            padding: 5px 9px;
             border-color: var(--border);
             border-radius: 4px;
             background: var(--surface-high);
-            text-align: left;
-        }
-        .config-pill:last-child {
-            grid-column: 1 / -1;
         }
         .config-pill span {
-            overflow: hidden;
             color: var(--muted-foreground);
             font-size: 0.65rem;
-            text-overflow: ellipsis;
             white-space: nowrap;
         }
         .config-pill strong {
@@ -1593,22 +1581,6 @@
         .config-pill:hover:not(:disabled) {
             border-color: var(--chart-3);
             background: var(--surface-highest);
-        }
-        .sidebar-target {
-            display: grid;
-            min-width: 0;
-            gap: 3px;
-            padding-top: 8px;
-            border-top: 1px solid var(--border);
-        }
-        .sidebar-target span {
-            color: var(--muted-foreground);
-            font-size: 0.67rem;
-        }
-        .sidebar-target code {
-            overflow-wrap: anywhere;
-            color: var(--chart-3);
-            font: 500 0.68rem/1.4 var(--font-mono);
         }
         .group-nav {
             position: static;
@@ -1671,6 +1643,10 @@
             padding: 28px 28px 40px;
         }
         .workspace-intro {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
             margin: 0;
             padding: 0 0 20px;
             border: 0;
@@ -1700,6 +1676,20 @@
             margin: 6px 0 0;
             color: var(--muted-foreground);
             font-size: 0.88rem;
+        }
+        @media (max-width: 1120px) {
+            .workspace-intro {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .active-config {
+                justify-items: start;
+                width: 100%;
+            }
+            .active-config-badges {
+                justify-content: flex-start;
+            }
         }
         .api-results {
             min-width: 0;
@@ -2196,12 +2186,12 @@
         .bar:nth-child(6) i { background: var(--chart-5); }
         @media (max-width: 1120px) {
             .app-header {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 8px;
+                align-items: center;
+                flex-direction: row;
+                gap: 12px;
             }
             .top-actions {
-                justify-content: flex-start;
+                justify-content: flex-end;
             }
             .workbench {
                 grid-template-columns: 210px minmax(0, 1fr);
@@ -2219,21 +2209,23 @@
         @media (max-width: 720px) {
             .app-header {
                 position: static;
+                align-items: center;
+                flex-direction: row;
                 padding: 12px 14px;
             }
-            .brand-copy {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 0;
+            .brand {
+                flex: 0 0 auto;
             }
             .top-actions {
-                display: grid;
-                width: 100%;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                display: flex;
+                flex: 1 1 auto;
+                min-width: 0;
+                justify-content: flex-start;
             }
             .top-actions button {
-                width: 100%;
-                justify-content: flex-start;
+                flex: 0 0 auto;
+                width: auto;
+                padding-inline: 7px;
             }
             .command-divider {
                 display: none;
@@ -2309,55 +2301,54 @@
             <img src="/favicon.svg" alt="" />
             <div class="brand-copy">
                 <h1>Oha GUI</h1>
-                <p>Local HTTP load testing</p>
             </div>
         </div>
         <nav class="top-actions" aria-label="Main actions">
-            <button id="allHistory">All history (0)</button>
+            <button id="allHistory">History (0)</button>
             <button id="stopRunningTest" type="button" hidden>Stop test</button>
             <button id="openCookies" type="button">Cookies</button>
             <button id="openSettings" type="button">Settings</button>
-            <button id="installPwa" type="button" hidden>Install app</button>
-            <button id="addToApplications" type="button">Add to applications</button>
+            <button
+                id="addToApplications"
+                type="button"
+                data-add-to-applications-visibility
+            >
+                Add to applications
+            </button>
             <span class="command-divider" aria-hidden="true"></span>
-            <button id="clearHistory" disabled>Clear all history</button>
+            <button id="clearHistory" disabled>Clear history</button>
             <button id="openAddApi" type="button">Add API</button>
         </nav>
     </header>
     <div class="workbench">
         <aside class="group-sidebar" aria-label="API groups">
-            <section class="sidebar-config" aria-label="Active test configuration">
-                <header class="sidebar-config-heading">
-                    <h2>Active test configuration</h2>
-                    <button id="inspectorSettings" type="button">Edit</button>
-                </header>
-                <div class="sidebar-config-badges">
-                    <button class="config-pill" type="button" aria-label="Edit request count">
-                        <span>Requests</span>
-                        <strong id="settingsRequests">100</strong>
-                    </button>
-                    <button class="config-pill" type="button" aria-label="Edit concurrency">
-                        <span>Concurrency</span>
-                        <strong id="settingsConcurrency">5</strong>
-                    </button>
-                    <button class="config-pill" type="button" aria-label="Edit maximum requests per second">
-                        <span>Max req/s</span>
-                        <strong id="settingsRate">10</strong>
-                    </button>
-                </div>
-                <div class="sidebar-target">
-                    <span>Target host</span>
-                    <code id="targetHost">Waiting for a test</code>
-                </div>
-            </section>
             <h2 class="sidebar-heading">API groups</h2>
             <nav id="groupNav" class="group-nav" aria-label="Endpoint groups"></nav>
         </aside>
         <main class="main-workspace">
             <section class="workspace-intro">
-                <span class="eyebrow">YOUR WORKSPACE</span>
-                <h1>API load tests</h1>
-                <p>Organize endpoints, run tests, and review performance over time.</p>
+                <div class="workspace-intro-copy">
+                    <span class="eyebrow">YOUR WORKSPACE</span>
+                    <h1>API load tests</h1>
+                    <p>Organize endpoints, run tests, and review performance over time.</p>
+                </div>
+                <div class="active-config" aria-label="Active test configuration">
+                    <span class="active-config-label">Active test configuration</span>
+                    <div class="active-config-badges">
+                        <button class="config-pill" type="button" aria-label="Edit request count">
+                            <span>Requests</span>
+                            <strong id="settingsRequests">100</strong>
+                        </button>
+                        <button class="config-pill" type="button" aria-label="Edit concurrency">
+                            <span>Concurrency</span>
+                            <strong id="settingsConcurrency">5</strong>
+                        </button>
+                        <button class="config-pill" type="button" aria-label="Edit maximum requests per second">
+                            <span>Max req/s</span>
+                            <strong id="settingsRate">10</strong>
+                        </button>
+                    </div>
+                </div>
             </section>
             <section class="api-results">
                 <div class="api-results-heading">
@@ -2541,34 +2532,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
     <script>
         const $ = (id) => document.getElementById(id);
-        let deferredPwaInstallPrompt = null;
-        const installPwaButton = $("installPwa");
-        const runningAsInstalledApp = () =>
-            navigator.standalone === true ||
-            [
-                "standalone",
-                "fullscreen",
-                "minimal-ui",
-                "window-controls-overlay",
-            ].some(
-                (mode) =>
-                    window.matchMedia?.(`(display-mode: ${mode})`).matches ??
-                    false,
-            );
-        if (runningAsInstalledApp()) installPwaButton.hidden = true;
-        window.addEventListener("beforeinstallprompt", (event) => {
-            event.preventDefault();
-            if (runningAsInstalledApp()) {
-                installPwaButton.hidden = true;
-                return;
-            }
-            deferredPwaInstallPrompt = event;
-            installPwaButton.hidden = false;
-        });
-        window.addEventListener("appinstalled", () => {
-            deferredPwaInstallPrompt = null;
-            installPwaButton.hidden = true;
-        });
         const load = (k, d) => {
             try {
                 return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -2784,18 +2747,8 @@
         }
 
         function render() {
-            $("allHistory").textContent = `All history (${history.length})`;
+            $("allHistory").textContent = `History (${history.length})`;
             $("clearHistory").disabled = history.length === 0;
-            const activeUrl = runningTest?.api.url;
-            if (activeUrl) {
-                try {
-                    $("targetHost").textContent = new URL(activeUrl).host;
-                } catch {
-                    $("targetHost").textContent = activeUrl;
-                }
-            } else {
-                $("targetHost").textContent = "Waiting for a test";
-            }
             const queuedCount = testQueue.length;
             $("queueStatus").hidden = !runningTest && queuedCount === 0;
             $("queueStatus").textContent = [
@@ -3029,7 +2982,6 @@
         };
         $("openSettings").onclick = () => settingsDialog.showModal();
         $("closeSettings").onclick = () => settingsDialog.close();
-        $("inspectorSettings").onclick = () => settingsDialog.showModal();
         ["settingsRequests", "settingsConcurrency", "settingsRate"].forEach(
             (id) => ($(id).parentElement.onclick = () => settingsDialog.showModal()),
         );
@@ -3044,6 +2996,7 @@
                 const message = await response.text();
                 if (!response.ok)
                     throw new Error(message || `Request failed (${response.status})`);
+                button.hidden = true;
                 showDialog("Applications launcher", el("p", message));
             } catch (error) {
                 showDialog(
@@ -3379,24 +3332,6 @@
             $("dialogContent").replaceChildren(content);
             if (!dialog.open) dialog.showModal();
         }
-        installPwaButton.onclick = async () => {
-            const promptEvent = deferredPwaInstallPrompt;
-            if (!promptEvent) return;
-            deferredPwaInstallPrompt = null;
-            installPwaButton.disabled = true;
-            try {
-                await promptEvent.prompt();
-                await promptEvent.userChoice;
-            } catch (error) {
-                showDialog(
-                    "Could not install Oha GUI",
-                    el("p", error.message, "err"),
-                );
-            } finally {
-                installPwaButton.disabled = false;
-                installPwaButton.hidden = true;
-            }
-        };
         function showHistory(title, records) {
             const content = el("div");
             if (!records.length) {
@@ -3655,7 +3590,7 @@
         $("closeDialog").onclick = () => dialog.close();
         $("closePercentileHelp").onclick = () =>
             $("percentileHelpDialog").close();
-        $("allHistory").onclick = () => showHistory("All test history", history);
+        $("allHistory").onclick = () => showHistory("History", history);
         $("clearHistory").onclick = () => {
             if (
                 !history.length ||
