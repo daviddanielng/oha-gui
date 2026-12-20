@@ -320,13 +320,9 @@
             border-radius: var(--radius);
             background: var(--muted);
         }
-        .importer summary {
+        .importer-title {
             padding: 10px 12px;
-            cursor: pointer;
             font-weight: 600;
-        }
-        .importer summary:hover {
-            background: var(--muted);
         }
         .importer-content {
             padding: 0 12px 12px;
@@ -982,7 +978,7 @@
             margin-bottom: 20px;
             background: var(--background);
         }
-        .importer summary {
+        .importer-title {
             padding: 12px 14px;
             color: var(--foreground);
             font-size: 0.85rem;
@@ -1424,7 +1420,7 @@
             display: inline-flex;
             min-height: 36px;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             gap: 7px;
             padding: 7px 10px;
             border-color: transparent;
@@ -1488,9 +1484,12 @@
             -webkit-mask: url("/icons/settings.svg") center / contain no-repeat;
             mask: url("/icons/settings.svg") center / contain no-repeat;
         }
+        .action-icon-plus {
+            -webkit-mask: url("/icons/plus.svg") center / contain no-repeat;
+            mask: url("/icons/plus.svg") center / contain no-repeat;
+        }
         #addToApplications::before { content: "▣"; }
         #clearHistory::before { content: "×"; font-size: 1.15rem; }
-        #openAddApi::before { content: "+"; font-size: 1.25rem; }
         #addToApplications {
             border-color: transparent;
             background: transparent;
@@ -1513,7 +1512,7 @@
         }
         #openAddApi {
             min-height: 36px;
-            padding-inline: 14px;
+            padding-inline: 10px 14px;
             border-color: var(--primary);
             border-radius: 4px;
             background: var(--primary);
@@ -2139,9 +2138,6 @@
             background: var(--surface-lowest);
             color: var(--foreground);
         }
-        .importer summary:hover {
-            background: var(--surface-high);
-        }
         .dialog-actions {
             border-color: var(--border);
             background: var(--surface-low);
@@ -2346,7 +2342,10 @@
             </button>
             <span class="command-divider" aria-hidden="true"></span>
             <button id="clearHistory" disabled>Clear history</button>
-            <button id="openAddApi" type="button">Add API</button>
+            <button id="openAddApi" type="button">
+                <span class="action-icon action-icon-plus" aria-hidden="true"></span>
+                Add API
+            </button>
         </nav>
     </header>
     <div class="workbench">
@@ -2413,14 +2412,14 @@
             <button id="closeAddApi" type="button">Close</button>
         </div>
 
-        <details id="openApiImporter" class="importer">
-            <summary>Import OpenAPI file (replaces all saved APIs)</summary>
+        <div id="openApiImporter" class="importer">
+            <div class="importer-title">Import OpenAPI file (replaces all saved APIs)</div>
             <div class="importer-content">
                 <p class="row">
                     <input id="spec" type="file" accept=".json,.yaml,.yml" />
                 </p>
             </div>
-        </details>
+        </div>
         <div class="api-fields">
             <label class="api-field">
                 API name
@@ -2985,7 +2984,6 @@
         function openApiDialog(api = null) {
             editingApiId = api?.id ?? null;
             $("openApiImporter").hidden = Boolean(api);
-            $("openApiImporter").open = false;
             $("addApiTitle").textContent = api ? "Edit API" : "Add API";
             $("save").textContent = api ? "Update API" : "Save API";
             $("name").value = api?.name ?? "";

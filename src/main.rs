@@ -410,6 +410,10 @@ async fn main() -> std::io::Result<()> {
             "/icons/settings.svg",
             get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/settings.svg"))),
         )
+        .route(
+            "/icons/plus.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/plus.svg"))),
+        )
         .route("/manifest.webmanifest", get(manifest))
         .route("/service-worker.js", get(service_worker))
         .route("/icons/oha-icon-192.png", get(icon_192))
@@ -511,6 +515,7 @@ mod tests {
             include_str!("assets/icons/history.svg"),
             include_str!("assets/icons/cookie.svg"),
             include_str!("assets/icons/settings.svg"),
+            include_str!("assets/icons/plus.svg"),
         ] {
             let response = svg_icon(headers.clone(), svg).await.into_response();
             assert_eq!(response.status(), StatusCode::OK);

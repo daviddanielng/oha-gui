@@ -6,6 +6,7 @@ const APP_SHELL = [
     "/icons/history.svg",
     "/icons/cookie.svg",
     "/icons/settings.svg",
+    "/icons/plus.svg",
     "/icons/oha-icon-192.png",
     "/icons/oha-icon-512.png",
 ];
