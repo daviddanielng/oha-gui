@@ -61,7 +61,32 @@ async fn index(h: HeaderMap) -> impl IntoResponse {
     if !local(&h) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    Html(include_str!("index.html")).into_response()
+    let installed = match application_is_installed() {
+        Ok(installed) => installed,
+        Err(message) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, message).into_response();
+        }
+    };
+    ([(CACHE_CONTROL, "no-cache")], Html(index_html(installed))).into_response()
+}
+
+fn index_html(application_installed: bool) -> String {
+    let visibility = if application_installed { "hidden" } else { "" };
+    include_str!("index.html").replace("data-add-to-applications-visibility", visibility)
+}
+
+fn application_is_installed() -> Result<bool, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let entry = application_data_home()?.join("applications/oha-gui.desktop");
+        entry
+            .try_exists()
+            .map_err(|error| format!("Could not check {}: {error}", entry.display()))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Ok(true)
+    }
 }
 
 async fn favicon(h: HeaderMap) -> impl IntoResponse {
@@ -71,6 +96,17 @@ async fn favicon(h: HeaderMap) -> impl IntoResponse {
     (
         [(CONTENT_TYPE, "image/svg+xml")],
         include_str!("assets/oha-icon.svg"),
+    )
+        .into_response()
+}
+
+async fn svg_icon(h: HeaderMap, icon: &'static str) -> impl IntoResponse {
+    if !local(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    (
+        [(CONTENT_TYPE, "image/svg+xml"), (CACHE_CONTROL, "no-cache")],
+        icon,
     )
         .into_response()
 }
@@ -159,14 +195,19 @@ fn install_application_files() -> Result<String, String> {
 }
 
 #[cfg(target_os = "linux")]
-fn install_application_linux() -> Result<String, String> {
+fn application_data_home() -> Result<PathBuf, String> {
     let home = env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or_else(|| "The HOME directory is not available.".to_string())?;
-    let data_home = env::var_os("XDG_DATA_HOME")
+    Ok(env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .unwrap_or_else(|| home.join(".local/share"));
+        .unwrap_or_else(|| home.join(".local/share")))
+}
+
+#[cfg(target_os = "linux")]
+fn install_application_linux() -> Result<String, String> {
+    let data_home = application_data_home()?;
     let app_home = data_home.join("oha-gui");
     let applications_dir = data_home.join("applications");
     fs::create_dir_all(&app_home)
@@ -357,6 +398,22 @@ async fn main() -> std::io::Result<()> {
     let app = Router::new()
         .route("/", get(index))
         .route("/favicon.svg", get(favicon))
+        .route(
+            "/icons/history.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/history.svg"))),
+        )
+        .route(
+            "/icons/cookie.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/cookie.svg"))),
+        )
+        .route(
+            "/icons/settings.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/settings.svg"))),
+        )
+        .route(
+            "/icons/plus.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/plus.svg"))),
+        )
         .route("/manifest.webmanifest", get(manifest))
         .route("/service-worker.js", get(service_worker))
         .route("/icons/oha-icon-192.png", get(icon_192))
@@ -408,8 +465,8 @@ async fn main() -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Run, cancel_run, cookie_value, icon_192, icon_512, manifest, same_origin_local,
-        service_worker,
+        Run, cancel_run, cookie_value, icon_192, icon_512, index_html, manifest, same_origin_local,
+        service_worker, svg_icon,
     };
     use axum::http::{
         HeaderMap, HeaderValue, StatusCode,
@@ -454,6 +511,20 @@ mod tests {
             "text/javascript; charset=utf-8"
         );
         assert_eq!(worker.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        for svg in [
+            include_str!("assets/icons/history.svg"),
+            include_str!("assets/icons/cookie.svg"),
+            include_str!("assets/icons/settings.svg"),
+            include_str!("assets/icons/plus.svg"),
+        ] {
+            let response = svg_icon(headers.clone(), svg).await.into_response();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers().get(CONTENT_TYPE).unwrap(),
+                "image/svg+xml"
+            );
+            assert_eq!(response.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+        }
         for (response, size) in [
             (icon_192(headers.clone()).await.into_response(), 192),
             (icon_512(headers.clone()).await.into_response(), 512),
@@ -485,6 +556,31 @@ mod tests {
         assert!(!same_origin_local(&headers));
         headers.remove(ORIGIN);
         assert!(!same_origin_local(&headers));
+    }
+
+    #[test]
+    fn applications_button_visibility_matches_installation_state() {
+        let visible = index_html(false);
+        let visible_button = visible
+            .split("id=\"addToApplications\"")
+            .nth(1)
+            .unwrap()
+            .split("</button>")
+            .next()
+            .unwrap();
+        assert!(!visible_button.contains("hidden"));
+        assert!(!visible.contains("data-add-to-applications-visibility"));
+
+        let hidden = index_html(true);
+        let hidden_button = hidden
+            .split("id=\"addToApplications\"")
+            .nth(1)
+            .unwrap()
+            .split("</button>")
+            .next()
+            .unwrap();
+        assert!(hidden_button.contains("hidden"));
+        assert!(!hidden.contains("data-add-to-applications-visibility"));
     }
 
     #[test]

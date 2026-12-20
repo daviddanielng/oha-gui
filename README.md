@@ -31,7 +31,7 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
 
 ## Install as a PWA
 
-Oha GUI includes a web app manifest, install icons, and a service worker that caches the app shell. In a supported browser, use its **Install app** button when available, or choose the browser's install option from its menu. The button is hidden when Oha GUI is already running as an installed app. The Linux launcher uses Chromium/Chrome app mode for a standalone window and falls back to the default browser if neither is installed.
+Oha GUI includes a web app manifest, install icons, and a service worker that caches the app shell. Install it through your browser's built-in install option when available. The Linux launcher uses Chromium/Chrome app mode for a standalone window and falls back to the default browser if neither is installed.
 
 The app remains a local service: its server must be running to execute tests. The cached shell may open offline, but load tests and any uncached remote resources still require a connection.
 
@@ -59,7 +59,7 @@ The installer adds or overwrites the launcher in `$XDG_DATA_HOME/applications` (
 - **Cookies:** Set shared `name=value` pairs in the header’s **Cookies** dialog. They are sent with every API test, so only use cookies appropriate for all saved endpoints. Previously saved API-specific cookie values are no longer used; add any needed values to the shared setting.
 - **Test settings:** Choose a preset or set request count, concurrency, and maximum requests per second. Settings are saved automatically and shown as badges above the API groups.
 - **Runs:** Tests execute one at a time in a queue. Use **Stop test** to cancel the active run; queued tests continue. The active API shows an indeterminate progress indicator because oha reports progress only when a run completes. Results include run configuration, latency percentiles, and a comparison with the previous successful run when available. The browser asks for notification permission on the first test; when allowed, it sends a notification after a test completes only while the app is not focused.
-- **History:** Each result, including failures, is saved in browser local storage and linked to its API. Select an API to browse and open its runs, or use **All history** to review every result. **Clear all history** removes results without deleting APIs.
+- **History:** Each result, including failures, is saved in browser local storage and linked to its API. Select an API to browse and open its runs, or use **History** to review every result. **Clear history** removes results without deleting APIs.
 
 API definitions, shared cookies, test settings, and run history are stored in the browser’s local storage for this browser profile.
 
