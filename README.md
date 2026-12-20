@@ -8,6 +8,7 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
 - [`oha`](https://github.com/hatoo/oha) installed and available on `PATH`.
 - Rust and Cargo (edition 2024) only when building or running from source.
 - `curl` for the desktop launcher. Chromium or Chrome opens the launcher in an app-style window; `xdg-open` is used as a fallback. A supported desktop notification tool (`zenity`, `kdialog`, or `xmessage`) is optional and is used to report launch errors.
+- A StatusNotifierItem system tray host (such as KDE Plasma) for the tray icon; without one, the server runs normally without a tray icon.
 
 ## Install a release
 
@@ -26,8 +27,8 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
    ./launch-desktop.sh
    ```
 
-   The launcher opens the existing app if it is already running; otherwise it starts it and opens an app-style browser window when Chromium or Chrome is available. The app listens at <http://127.0.0.1:56603>.
-4. To add or update the launcher in your applications menu, click **Add to applications** in the app.
+   The launcher opens the existing app if it is already running; otherwise it starts it and opens an app-style browser window when Chromium or Chrome is available. The app window opens maximized to the full width and height of the screen when X11 is available. The app listens at <http://127.0.0.1:56603>. The launcher is associated with the app window's `WM_CLASS`, so KDE shows it in the panel as **Oha GUI** with its own icon instead of grouping it with Chrome. While the server is running it also shows a system tray icon: left click or **Open Oha GUI** opens the app window, and **Quit Oha GUI** stops the server.
+4. To add or update the launcher in your applications menu, click **Add to applications** in the app. Its context menu provides **Show Oha GUI** and **Quit Oha GUI** actions; Quit stops listeners on port 56603. Installation checks the installed binary with `--version` and replaces it if the version differs or the option is unsupported.
 
 ## Install as a PWA
 
@@ -45,13 +46,15 @@ cargo run
 
 Then open <http://127.0.0.1:56603> in your browser.
 
+Run `oha-gui --version` to print the current version and exit.
+
 To build a release binary and add the launcher to your applications menu instead:
 
 ```sh
 ./install-desktop.sh
 ```
 
-The installer adds or overwrites the launcher in `$XDG_DATA_HOME/applications` (or `$HOME/.local/share/applications` when `XDG_DATA_HOME` is unset) and copies the app into the matching `oha-gui` data directory.
+The installer adds or updates the launcher in `$XDG_DATA_HOME/applications` (or `$HOME/.local/share/applications` when `XDG_DATA_HOME` is unset). It compares the installed binary's `--version` with the newly built version, replacing the binary only when the versions differ or the installed binary does not support `--version`.
 
 ## Using the app
 

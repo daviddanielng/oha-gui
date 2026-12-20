@@ -65,6 +65,35 @@
         * {
             box-sizing: border-box;
         }
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+            background: transparent;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            border: 3px solid transparent;
+            border-radius: 999px;
+            background-color: var(--surface-highest);
+            background-clip: padding-box;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: var(--outline);
+        }
+        ::-webkit-scrollbar-thumb:active {
+            background-color: var(--primary);
+        }
+        ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+        @supports not selector(::-webkit-scrollbar) {
+            * {
+                scrollbar-width: thin;
+                scrollbar-color: var(--surface-highest) transparent;
+            }
+        }
         body {
             max-width: 1240px;
             margin: 0 auto;
@@ -1549,13 +1578,53 @@
             overflow-y: auto;
             border-right: 1px solid var(--border);
         }
+        .group-sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
         .sidebar-heading {
-            margin: 2px 8px 12px;
+            margin: 2px 0 0;
             color: var(--muted-foreground);
             font-size: 0.68rem;
             font-weight: 600;
             letter-spacing: 0.08em;
             text-transform: uppercase;
+        }
+        .group-sidebar-toggle {
+            display: inline-flex;
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-color: transparent;
+            background: transparent;
+            color: var(--muted-foreground);
+        }
+        .group-sidebar-toggle:hover {
+            background: var(--surface-high);
+            color: var(--foreground);
+        }
+        .action-icon-panel-left {
+            -webkit-mask: url("/icons/panel-left.svg") center / contain no-repeat;
+            mask: url("/icons/panel-left.svg") center / contain no-repeat;
+        }
+        .group-sidebar.is-collapsed .group-nav {
+            display: none;
+        }
+        .workbench.sidebar-collapsed {
+            grid-template-columns: 60px minmax(0, 1fr) 280px;
+        }
+        .group-sidebar.is-collapsed .group-sidebar-header {
+            justify-content: center;
+            margin-bottom: 0;
+        }
+        .group-sidebar.is-collapsed .sidebar-heading {
+            display: none;
         }
         .active-config {
             display: grid;
@@ -2212,6 +2281,9 @@
             .workbench {
                 grid-template-columns: 210px minmax(0, 1fr);
             }
+            .workbench.sidebar-collapsed {
+                grid-template-columns: 60px minmax(0, 1fr);
+            }
             .test-inspector {
                 position: static;
                 grid-column: 2;
@@ -2249,6 +2321,9 @@
             .workbench {
                 grid-template-columns: minmax(0, 1fr);
             }
+            .workbench.sidebar-collapsed {
+                grid-template-columns: minmax(0, 1fr);
+            }
             .group-sidebar {
                 position: static;
                 height: auto;
@@ -2258,7 +2333,14 @@
                 padding: 12px 14px;
             }
             .sidebar-heading {
-                margin: 0 0 8px;
+                display: block;
+                margin: 0;
+            }
+            .group-sidebar.is-collapsed .group-sidebar-header {
+                justify-content: space-between;
+            }
+            .group-sidebar.is-collapsed .sidebar-heading {
+                display: block;
             }
             .group-nav {
                 flex-direction: row;
@@ -2348,9 +2430,22 @@
             </button>
         </nav>
     </header>
-    <div class="workbench">
-        <aside class="group-sidebar" aria-label="API groups">
-            <h2 class="sidebar-heading">API groups</h2>
+    <div id="workbench" class="workbench sidebar-collapsed">
+        <aside id="groupSidebar" class="group-sidebar is-collapsed" aria-label="API groups">
+            <header class="group-sidebar-header">
+                <h2 class="sidebar-heading">API groups</h2>
+                <button
+                    id="toggleGroupSidebar"
+                    class="group-sidebar-toggle"
+                    type="button"
+                    aria-label="Expand API groups"
+                    aria-expanded="false"
+                    aria-controls="groupNav"
+                    title="Expand API groups"
+                >
+                    <span class="action-icon action-icon-panel-left" aria-hidden="true"></span>
+                </button>
+            </header>
             <nav id="groupNav" class="group-nav" aria-label="Endpoint groups"></nav>
         </aside>
         <main class="main-workspace">
@@ -2560,6 +2655,24 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
     <script>
         const $ = (id) => document.getElementById(id);
+        const groupSidebar = $("groupSidebar"),
+            workbench = $("workbench"),
+            groupSidebarToggle = $("toggleGroupSidebar");
+        const setGroupSidebarCollapsed = (collapsed) => {
+            groupSidebar.classList.toggle("is-collapsed", collapsed);
+            workbench.classList.toggle("sidebar-collapsed", collapsed);
+            groupSidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+            const label = collapsed ? "Expand API groups" : "Collapse API groups";
+            groupSidebarToggle.setAttribute("aria-label", label);
+            groupSidebarToggle.title = label;
+        };
+        const narrowLayout = window.matchMedia("(max-width: 720px)");
+        setGroupSidebarCollapsed(narrowLayout.matches);
+        narrowLayout.addEventListener("change", (event) =>
+            setGroupSidebarCollapsed(event.matches),
+        );
+        groupSidebarToggle.onclick = () =>
+            setGroupSidebarCollapsed(!groupSidebar.classList.contains("is-collapsed"));
         const load = (k, d) => {
             try {
                 return JSON.parse(localStorage.getItem(k)) ?? d;

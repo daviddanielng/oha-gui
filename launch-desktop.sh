@@ -39,19 +39,9 @@ app_is_running() {
 }
 
 open_browser_app() {
-    local browser
-    for browser in google-chrome-stable google-chrome chromium chromium-browser microsoft-edge brave-browser; do
-        if command -v "$browser" >/dev/null 2>&1; then
-            nohup "$browser" --app="$URL" >/dev/null 2>&1 </dev/null &
-            return 0
-        fi
-    done
-    if ! command -v xdg-open >/dev/null 2>&1; then
-        show_error "Could not open Oha GUI: install Chromium/Chrome for app mode or install xdg-open."
-        return 1
-    fi
-    if ! xdg-open "$URL" >/dev/null 2>&1; then
-        show_error "Oha GUI is running, but the browser could not be opened."
+    local error
+    if ! error="$("$APP_HOME/oha-gui" --open-window 2>&1)"; then
+        show_error "${error:-Could not open Oha GUI in a browser.}"
         return 1
     fi
 }

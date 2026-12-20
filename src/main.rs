@@ -13,7 +13,7 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tokio::{
     process::Command,
@@ -22,6 +22,9 @@ use tokio::{
 
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+
+#[cfg(target_os = "linux")]
+mod tray;
 
 const ADDR: &str = "127.0.0.1:56603";
 const STOPPED_MESSAGE: &str = "Test stopped by user";
@@ -218,9 +221,7 @@ fn install_application_linux() -> Result<String, String> {
     let executable = env::current_exe()
         .map_err(|error| format!("Could not locate the running Oha GUI executable: {error}"))?;
     let installed_executable = app_home.join("oha-gui");
-    let already_installed =
-        executable.canonicalize().ok() == installed_executable.canonicalize().ok();
-    if !already_installed {
+    if !installed_version_is_current(&installed_executable) {
         let temporary_executable = app_home.join(format!(".oha-gui-{}.tmp", std::process::id()));
         fs::copy(&executable, &temporary_executable).map_err(|error| {
             format!(
@@ -241,26 +242,16 @@ fn install_application_linux() -> Result<String, String> {
     fs::write(&launcher, include_str!("../launch-desktop.sh"))
         .map_err(|error| format!("Could not write {}: {error}", launcher.display()))?;
     set_mode(&launcher, 0o755)?;
+    let quit_launcher = app_home.join("quit-desktop.sh");
+    fs::write(&quit_launcher, include_str!("../quit-desktop.sh"))
+        .map_err(|error| format!("Could not write {}: {error}", quit_launcher.display()))?;
+    set_mode(&quit_launcher, 0o755)?;
     let icon = app_home.join("oha-icon.svg");
     fs::write(&icon, include_str!("assets/oha-icon.svg"))
         .map_err(|error| format!("Could not write {}: {error}", icon.display()))?;
 
     let application_entry = applications_dir.join("oha-gui.desktop");
-    let entry = format!(
-        "[Desktop Entry]\n\
-         Type=Application\n\
-         Name=Oha GUI\n\
-         Comment=Run HTTP load tests with oha\n\
-         Exec=\"/bin/bash\" {}\n\
-         TryExec={}\n\
-         Icon={}\n\
-         Terminal=false\n\
-         Categories=Development;Network;\n\
-         StartupNotify=true\n",
-        desktop_exec_arg(&launcher),
-        desktop_exec_arg(&installed_executable),
-        icon.display()
-    );
+    let entry = desktop_entry_contents(&launcher, &quit_launcher, &icon);
     fs::write(&application_entry, entry)
         .map_err(|error| format!("Could not write {}: {error}", application_entry.display()))?;
     set_mode(&application_entry, 0o755)?;
@@ -275,6 +266,35 @@ fn install_application_linux() -> Result<String, String> {
 }
 
 #[cfg(target_os = "linux")]
+fn desktop_entry_contents(launcher: &Path, quit_launcher: &Path, icon: &Path) -> String {
+    format!(
+        "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=Oha GUI\n\
+         Comment=Run HTTP load tests with oha\n\
+         Exec=/bin/bash {}\n\
+         Icon={}\n\
+         Terminal=false\n\
+         Categories=Development;\n\
+         StartupNotify=true\n\
+         StartupWMClass=127.0.0.1\n\
+         Actions=show;quit;\n\
+         \n\
+         [Desktop Action show]\n\
+         Name=Show Oha GUI\n\
+         Exec=/bin/bash {}\n\
+         \n\
+         [Desktop Action quit]\n\
+         Name=Quit Oha GUI\n\
+         Exec=/bin/bash {}\n",
+        desktop_exec_arg(launcher),
+        icon.display(),
+        desktop_exec_arg(launcher),
+        desktop_exec_arg(quit_launcher)
+    )
+}
+
+#[cfg(target_os = "linux")]
 fn desktop_exec_arg(path: &Path) -> String {
     let value = path.to_string_lossy();
     let escaped = value
@@ -283,6 +303,45 @@ fn desktop_exec_arg(path: &Path) -> String {
         .replace('`', "\\`")
         .replace('$', "\\$");
     format!("\"{escaped}\"")
+}
+
+fn version_string() -> String {
+    format!("oha-gui {}", env!("CARGO_PKG_VERSION"))
+}
+
+fn version_output_matches(success: bool, stdout: &[u8]) -> bool {
+    success && String::from_utf8_lossy(stdout).trim() == version_string()
+}
+
+#[cfg(target_os = "linux")]
+fn installed_version_is_current(executable: &Path) -> bool {
+    let Ok(mut child) = std::process::Command::new(executable)
+        .arg("--version")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => {
+                let Ok(output) = child.wait_with_output() else {
+                    return false;
+                };
+                return version_output_matches(output.status.success(), &output.stdout);
+            }
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            Ok(None) | Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -389,6 +448,22 @@ async fn cancel_run(
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
+    match env::args().nth(1).as_deref() {
+        Some("--version") => {
+            println!("{}", version_string());
+            return Ok(());
+        }
+        Some("--open-window") if cfg!(target_os = "linux") => {
+            #[cfg(target_os = "linux")]
+            if let Err(error) = tray::open_app_blocking() {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
+        _ => {}
+    }
+
     // One test at a time, so runs don't skew each other.
     let gate = Arc::new(Semaphore::new(1));
     let active_test: Arc<Mutex<Option<oneshot::Sender<()>>>> = Arc::new(Mutex::new(None));
@@ -413,6 +488,10 @@ async fn main() -> std::io::Result<()> {
         .route(
             "/icons/plus.svg",
             get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/plus.svg"))),
+        )
+        .route(
+            "/icons/panel-left.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/panel-left.svg"))),
         )
         .route("/manifest.webmanifest", get(manifest))
         .route("/service-worker.js", get(service_worker))
@@ -458,21 +537,33 @@ async fn main() -> std::io::Result<()> {
             }),
         );
     let listener = tokio::net::TcpListener::bind(ADDR).await?;
+    #[cfg(target_os = "linux")]
+    let _tray = match tray::spawn().await {
+        Ok(handle) => Some(handle),
+        Err(error) => {
+            eprintln!("Oha GUI tray icon unavailable: {error}");
+            None
+        }
+    };
     println!("Open http://{ADDR}");
     axum::serve(listener, app).await
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    use super::desktop_entry_contents;
     use super::{
         Run, cancel_run, cookie_value, icon_192, icon_512, index_html, manifest, same_origin_local,
-        service_worker, svg_icon,
+        service_worker, svg_icon, version_output_matches,
     };
     use axum::http::{
         HeaderMap, HeaderValue, StatusCode,
         header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN},
     };
     use axum::response::IntoResponse;
+    #[cfg(target_os = "linux")]
+    use std::path::Path;
     use std::sync::Arc;
     use tokio::sync::{Mutex, oneshot};
 
@@ -516,6 +607,7 @@ mod tests {
             include_str!("assets/icons/cookie.svg"),
             include_str!("assets/icons/settings.svg"),
             include_str!("assets/icons/plus.svg"),
+            include_str!("assets/icons/panel-left.svg"),
         ] {
             let response = svg_icon(headers.clone(), svg).await.into_response();
             assert_eq!(response.status(), StatusCode::OK);
@@ -581,6 +673,34 @@ mod tests {
             .unwrap();
         assert!(hidden_button.contains("hidden"));
         assert!(!hidden.contains("data-add-to-applications-visibility"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn desktop_entry_exec_runs_the_launcher_script_directly() {
+        let entry = desktop_entry_contents(
+            Path::new("/home/test/.local/share/oha-gui/launch-desktop.sh"),
+            Path::new("/home/test/.local/share/oha-gui/quit-desktop.sh"),
+            Path::new("/home/test/.local/share/oha-gui/oha-icon.svg"),
+        );
+        assert!(
+            entry
+                .contains("Exec=/bin/bash \"/home/test/.local/share/oha-gui/launch-desktop.sh\"\n")
+        );
+        assert!(entry.contains("Actions=show;quit;"));
+        assert!(entry.contains("StartupWMClass=127.0.0.1"));
+        assert!(entry.contains(
+            "[Desktop Action quit]\nName=Quit Oha GUI\nExec=/bin/bash \"/home/test/.local/share/oha-gui/quit-desktop.sh\""
+        ));
+    }
+
+    #[test]
+    fn version_check_rejects_mismatches_and_missing_output() {
+        let version = super::version_string();
+        assert!(version_output_matches(true, version.as_bytes()));
+        assert!(!version_output_matches(false, version.as_bytes()));
+        assert!(!version_output_matches(true, b""));
+        assert!(!version_output_matches(true, b"oha-gui 0.0.0"));
     }
 
     #[test]
