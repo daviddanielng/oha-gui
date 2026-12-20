@@ -27,7 +27,7 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
    ```
 
    The launcher opens the existing app if it is already running; otherwise it starts it and opens an app-style browser window when Chromium or Chrome is available. The app listens at <http://127.0.0.1:56603>.
-4. To add or update the launcher in your applications menu, click **Add to applications** in the app.
+4. To add or update the launcher in your applications menu, click **Add to applications** in the app. It checks the installed binary with `--version` and replaces it if the version differs or the option is unsupported.
 
 ## Install as a PWA
 
@@ -45,13 +45,15 @@ cargo run
 
 Then open <http://127.0.0.1:56603> in your browser.
 
+Run `oha-gui --version` to print the current version and exit.
+
 To build a release binary and add the launcher to your applications menu instead:
 
 ```sh
 ./install-desktop.sh
 ```
 
-The installer adds or overwrites the launcher in `$XDG_DATA_HOME/applications` (or `$HOME/.local/share/applications` when `XDG_DATA_HOME` is unset) and copies the app into the matching `oha-gui` data directory.
+The installer adds or updates the launcher in `$XDG_DATA_HOME/applications` (or `$HOME/.local/share/applications` when `XDG_DATA_HOME` is unset). It compares the installed binary's `--version` with the newly built version, replacing the binary only when the versions differ or the installed binary does not support `--version`.
 
 ## Using the app
 
