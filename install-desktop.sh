@@ -67,6 +67,7 @@ Icon=$app_home/oha-icon.svg
 Terminal=false
 Categories=Development;
 StartupNotify=true
+StartupWMClass=127.0.0.1
 Actions=show;quit;
 
 [Desktop Action show]

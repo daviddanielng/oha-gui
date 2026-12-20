@@ -23,6 +23,9 @@ use tokio::{
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
+#[cfg(target_os = "linux")]
+mod tray;
+
 const ADDR: &str = "127.0.0.1:56603";
 const STOPPED_MESSAGE: &str = "Test stopped by user";
 
@@ -274,6 +277,7 @@ fn desktop_entry_contents(launcher: &Path, quit_launcher: &Path, icon: &Path) ->
          Terminal=false\n\
          Categories=Development;\n\
          StartupNotify=true\n\
+         StartupWMClass=127.0.0.1\n\
          Actions=show;quit;\n\
          \n\
          [Desktop Action show]\n\
@@ -522,6 +526,14 @@ async fn main() -> std::io::Result<()> {
             }),
         );
     let listener = tokio::net::TcpListener::bind(ADDR).await?;
+    #[cfg(target_os = "linux")]
+    let _tray = match tray::spawn().await {
+        Ok(handle) => Some(handle),
+        Err(error) => {
+            eprintln!("Oha GUI tray icon unavailable: {error}");
+            None
+        }
+    };
     println!("Open http://{ADDR}");
     axum::serve(listener, app).await
 }
@@ -665,6 +677,7 @@ mod tests {
                 .contains("Exec=/bin/bash \"/home/test/.local/share/oha-gui/launch-desktop.sh\"\n")
         );
         assert!(entry.contains("Actions=show;quit;"));
+        assert!(entry.contains("StartupWMClass=127.0.0.1"));
         assert!(entry.contains(
             "[Desktop Action quit]\nName=Quit Oha GUI\nExec=/bin/bash \"/home/test/.local/share/oha-gui/quit-desktop.sh\""
         ));
