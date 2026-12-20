@@ -448,9 +448,20 @@ async fn cancel_run(
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    if env::args().nth(1).as_deref() == Some("--version") {
-        println!("{}", version_string());
-        return Ok(());
+    match env::args().nth(1).as_deref() {
+        Some("--version") => {
+            println!("{}", version_string());
+            return Ok(());
+        }
+        Some("--open-window") if cfg!(target_os = "linux") => {
+            #[cfg(target_os = "linux")]
+            if let Err(error) = tray::open_app_blocking() {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
+        _ => {}
     }
 
     // One test at a time, so runs don't skew each other.
