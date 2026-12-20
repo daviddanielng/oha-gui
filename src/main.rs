@@ -239,12 +239,16 @@ fn install_application_linux() -> Result<String, String> {
     fs::write(&launcher, include_str!("../launch-desktop.sh"))
         .map_err(|error| format!("Could not write {}: {error}", launcher.display()))?;
     set_mode(&launcher, 0o755)?;
+    let quit_launcher = app_home.join("quit-desktop.sh");
+    fs::write(&quit_launcher, include_str!("../quit-desktop.sh"))
+        .map_err(|error| format!("Could not write {}: {error}", quit_launcher.display()))?;
+    set_mode(&quit_launcher, 0o755)?;
     let icon = app_home.join("oha-icon.svg");
     fs::write(&icon, include_str!("assets/oha-icon.svg"))
         .map_err(|error| format!("Could not write {}: {error}", icon.display()))?;
 
     let application_entry = applications_dir.join("oha-gui.desktop");
-    let entry = desktop_entry_contents(&launcher, &installed_executable, &icon);
+    let entry = desktop_entry_contents(&launcher, &quit_launcher, &icon);
     fs::write(&application_entry, entry)
         .map_err(|error| format!("Could not write {}: {error}", application_entry.display()))?;
     set_mode(&application_entry, 0o755)?;
@@ -259,21 +263,30 @@ fn install_application_linux() -> Result<String, String> {
 }
 
 #[cfg(target_os = "linux")]
-fn desktop_entry_contents(launcher: &Path, executable: &Path, icon: &Path) -> String {
+fn desktop_entry_contents(launcher: &Path, quit_launcher: &Path, icon: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=Oha GUI\n\
          Comment=Run HTTP load tests with oha\n\
-         Exec={}\n\
-         TryExec={}\n\
+         Exec=/bin/bash {}\n\
          Icon={}\n\
          Terminal=false\n\
          Categories=Development;\n\
-         StartupNotify=true\n",
+         StartupNotify=true\n\
+         Actions=show;quit;\n\
+         \n\
+         [Desktop Action show]\n\
+         Name=Show Oha GUI\n\
+         Exec=/bin/bash {}\n\
+         \n\
+         [Desktop Action quit]\n\
+         Name=Quit Oha GUI\n\
+         Exec=/bin/bash {}\n",
         desktop_exec_arg(launcher),
-        desktop_exec_arg(executable),
-        icon.display()
+        icon.display(),
+        desktop_exec_arg(launcher),
+        desktop_exec_arg(quit_launcher)
     )
 }
 
@@ -461,6 +474,10 @@ async fn main() -> std::io::Result<()> {
             "/icons/plus.svg",
             get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/plus.svg"))),
         )
+        .route(
+            "/icons/panel-left.svg",
+            get(|h: HeaderMap| svg_icon(h, include_str!("assets/icons/panel-left.svg"))),
+        )
         .route("/manifest.webmanifest", get(manifest))
         .route("/service-worker.js", get(service_worker))
         .route("/icons/oha-icon-192.png", get(icon_192))
@@ -567,6 +584,7 @@ mod tests {
             include_str!("assets/icons/cookie.svg"),
             include_str!("assets/icons/settings.svg"),
             include_str!("assets/icons/plus.svg"),
+            include_str!("assets/icons/panel-left.svg"),
         ] {
             let response = svg_icon(headers.clone(), svg).await.into_response();
             assert_eq!(response.status(), StatusCode::OK);
@@ -639,11 +657,17 @@ mod tests {
     fn desktop_entry_exec_runs_the_launcher_script_directly() {
         let entry = desktop_entry_contents(
             Path::new("/home/test/.local/share/oha-gui/launch-desktop.sh"),
-            Path::new("/home/test/.local/share/oha-gui/oha-gui"),
+            Path::new("/home/test/.local/share/oha-gui/quit-desktop.sh"),
             Path::new("/home/test/.local/share/oha-gui/oha-icon.svg"),
         );
-        assert!(entry.contains("Exec=\"/home/test/.local/share/oha-gui/launch-desktop.sh\"\n"));
-        assert!(!entry.contains("Exec=\"/bin/bash "));
+        assert!(
+            entry
+                .contains("Exec=/bin/bash \"/home/test/.local/share/oha-gui/launch-desktop.sh\"\n")
+        );
+        assert!(entry.contains("Actions=show;quit;"));
+        assert!(entry.contains(
+            "[Desktop Action quit]\nName=Quit Oha GUI\nExec=/bin/bash \"/home/test/.local/share/oha-gui/quit-desktop.sh\""
+        ));
     }
 
     #[test]

@@ -27,7 +27,7 @@ A local web interface for running [oha](https://github.com/hatoo/oha) HTTP load 
    ```
 
    The launcher opens the existing app if it is already running; otherwise it starts it and opens an app-style browser window when Chromium or Chrome is available. The app listens at <http://127.0.0.1:56603>.
-4. To add or update the launcher in your applications menu, click **Add to applications** in the app. It checks the installed binary with `--version` and replaces it if the version differs or the option is unsupported.
+4. To add or update the launcher in your applications menu, click **Add to applications** in the app. Its context menu provides **Show Oha GUI** and **Quit Oha GUI** actions; Quit stops listeners on port 56603. Installation checks the installed binary with `--version` and replaces it if the version differs or the option is unsupported.
 
 ## Install as a PWA
 

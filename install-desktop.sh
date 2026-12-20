@@ -53,6 +53,7 @@ if [[ "$installed_version" != "$candidate_version" ]]; then
 fi
 
 install -m 755 "$project_root/launch-desktop.sh" "$app_home/launch-desktop.sh"
+install -m 755 "$project_root/quit-desktop.sh" "$app_home/quit-desktop.sh"
 install -m 644 "$project_root/src/assets/oha-icon.svg" "$app_home/oha-icon.svg"
 
 application_entry="$applications_dir/oha-gui.desktop"
@@ -61,12 +62,20 @@ cat >"$application_entry" <<EOF
 Type=Application
 Name=Oha GUI
 Comment=Run HTTP load tests with oha
-Exec="$app_home/launch-desktop.sh"
-TryExec="$installed_executable"
+Exec=/bin/bash "$app_home/launch-desktop.sh"
 Icon=$app_home/oha-icon.svg
 Terminal=false
 Categories=Development;
 StartupNotify=true
+Actions=show;quit;
+
+[Desktop Action show]
+Name=Show Oha GUI
+Exec=/bin/bash "$app_home/launch-desktop.sh"
+
+[Desktop Action quit]
+Name=Quit Oha GUI
+Exec=/bin/bash "$app_home/quit-desktop.sh"
 EOF
 chmod 755 "$application_entry"
 
